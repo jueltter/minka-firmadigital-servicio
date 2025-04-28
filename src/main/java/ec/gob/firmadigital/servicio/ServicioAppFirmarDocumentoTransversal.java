@@ -237,44 +237,58 @@ public class ServicioAppFirmarDocumentoTransversal {
     }
 
     private String bajarDocumentos(String tokenJwt) throws Exception {
-        Client client = ClientBuilder.newClient();
-        WebTarget target = client.target(restServiceUrl + tokenJwt);
-        Invocation.Builder builder = target.request();
-        Invocation invocation = builder.buildGet();
-        Response response = invocation.invoke();
-        // Leer la respuesta
-        int statusCode = response.getStatus();
-        String body = null;
-        body = response.readEntity(String.class);
-        resultado = leerBodyErrores(statusCode, body);
-        return body;
+        Client client = null; // Inicializa el cliente fuera del bloque try
+        try {
+            client = ClientBuilder.newClient();
+            WebTarget target = client.target(restServiceUrl + tokenJwt);
+            Invocation.Builder builder = target.request();
+            Invocation invocation = builder.buildGet();
+            Response response = invocation.invoke();
+            // Leer la respuesta
+            int statusCode = response.getStatus();
+            String body = null;
+            body = response.readEntity(String.class);
+            resultado = leerBodyErrores(statusCode, body);
+            return body;
+        } finally {
+            if (client != null) {
+                client.close(); // Cierra el cliente en el bloque finally
+            }
+        }
     }
 
     private void actualizarDocumentos(String tokenJwt, Map<Long, byte[]> documentosFirmados, String cedula)
             throws Exception {
         String json = JsonProcessor.buildJson(documentosFirmados, cedula);
 
-        Client client = ClientBuilder.newClient();
-        WebTarget target = client.target(restServiceUrl + tokenJwt);
-        Invocation.Builder builder = target.request();
-        Form form = new Form();
-        form.param("json", json);
-        form.param("base64", base64);
-        Invocation invocation = builder.buildPut(Entity.form(form));
-        String body = null;
+        Client client = null; // Inicializa el cliente fuera del bloque try
         try {
-            Response response = invocation.invoke();
-            // Leer la respuesta
-            int statusCode = response.getStatus();
-            body = response.readEntity(String.class);
-            resultado = leerBodyErrores(statusCode, body);
-            if (resultado.isEmpty()) {
-                resultado = JsonProcessor.parseJsonDocumentoFirmado(body);
+            client = ClientBuilder.newClient();
+            WebTarget target = client.target(restServiceUrl + tokenJwt);
+            Invocation.Builder builder = target.request();
+            Form form = new Form();
+            form.param("json", json);
+            form.param("base64", base64);
+            Invocation invocation = builder.buildPut(Entity.form(form));
+            String body = null;
+            try {
+                Response response = invocation.invoke();
+                // Leer la respuesta
+                int statusCode = response.getStatus();
+                body = response.readEntity(String.class);
+                resultado = leerBodyErrores(statusCode, body);
+                if (resultado.isEmpty()) {
+                    resultado = JsonProcessor.parseJsonDocumentoFirmado(body);
+                }
+            } catch (BadRequestException e) {
+                LOGGER.log(Level.SEVERE, "BadRequestException: {0}", e.getResponse().readEntity(String.class));
+            } catch (WebApplicationException e) {
+                LOGGER.log(Level.SEVERE, "WebApplicationException: {0}", e.getResponse().readEntity(String.class));
             }
-        } catch (BadRequestException e) {
-            LOGGER.log(Level.SEVERE, "BadRequestException: {0}", e.getResponse().readEntity(String.class));
-        } catch (WebApplicationException e) {
-            LOGGER.log(Level.SEVERE, "WebApplicationException: {0}", e.getResponse().readEntity(String.class));
+        } finally {
+            if (client != null) {
+                client.close(); // Cierra el cliente en el bloque finally
+            }
         }
     }
 

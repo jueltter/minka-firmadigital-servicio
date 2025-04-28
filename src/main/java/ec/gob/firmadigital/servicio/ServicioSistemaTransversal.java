@@ -216,17 +216,24 @@ public class ServicioSistemaTransversal {
             jsonDoc.addProperty("error", "El archivo no pudo ser validado o no es un PDF");
         }
         //Consumo del Servicio Web en REST
-        Client client = ClientBuilder.newClient();
-        WebTarget target = client.target(url.toString());
-        Response response = target.request().header(API_KEY_HEADER_PARAMETER, apiKeyRest).header("Content-Type", MediaType.APPLICATION_JSON).post(Entity.json(jsonDoc.toString()));
-        String resultado = response.readEntity(String.class);
-        System.out.println("response.getStatus(): " + response.getStatus() + " response.getStatusInfo(): " + response.getStatusInfo() + " response.readEntity(String.class): " + resultado);
-        if ("OK".equals(resultado)) {
-            return;
-        } else if ("ERROR".equals(resultado)) {
-            throw new SistemaTransversalException("Se devuelve error del sistema transversal: " + resultado);
-        } else {
-            throw new SistemaTransversalException("Resultado invalido del sistema transversal: " + resultado);
+        Client client = null; // Inicializa el cliente fuera del bloque try
+        try {
+            client = ClientBuilder.newClient();
+            WebTarget target = client.target(url.toString());
+            Response response = target.request().header(API_KEY_HEADER_PARAMETER, apiKeyRest).header("Content-Type", MediaType.APPLICATION_JSON).post(Entity.json(jsonDoc.toString()));
+            String resultado = response.readEntity(String.class);
+            System.out.println("response.getStatus(): " + response.getStatus() + " response.getStatusInfo(): " + response.getStatusInfo() + " response.readEntity(String.class): " + resultado);
+            if ("OK".equals(resultado)) {
+                return;
+            } else if ("ERROR".equals(resultado)) {
+                throw new SistemaTransversalException("Se devuelve error del sistema transversal: " + resultado);
+            } else {
+                throw new SistemaTransversalException("Resultado invalido del sistema transversal: " + resultado);
+            }
+        } finally {
+            if (client != null) {
+                client.close(); // Cierra el cliente en el bloque finally
+            }
         }
     }
 
