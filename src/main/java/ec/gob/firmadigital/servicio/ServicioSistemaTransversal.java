@@ -21,6 +21,7 @@ import ec.gob.firmadigital.libreria.certificate.to.Documento;
 import ec.gob.firmadigital.servicio.exception.ServicioSistemaTransversalException;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import ec.gob.firmadigital.servicio.exception.ProblemaDocumentoException;
 import java.io.StringWriter;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -163,9 +164,10 @@ public class ServicioSistemaTransversal {
      * @param url
      * @param apiKeyRest
      * @throws SistemaTransversalException
+     * @throws ProblemaDocumentoException
      */
-    public void almacenarDocumentoREST(Documento documento, String cedula, String nombreDocumento, String archivoBase64, URL url, String apiKeyRest
-    ) throws SistemaTransversalException {
+    public void almacenarDocumentoREST(Documento documento, String cedula, String nombreDocumento, String archivoBase64, URL url, String apiKeyRest)
+            throws SistemaTransversalException, ProblemaDocumentoException {
         JsonObject jsonDoc = new JsonObject();
         jsonDoc.addProperty("cedula", cedula);
         jsonDoc.addProperty("nombreDocumento", nombreDocumento);
@@ -215,6 +217,22 @@ public class ServicioSistemaTransversal {
             jsonDoc.addProperty("integridadDocumento", false);
             jsonDoc.addProperty("error", "El archivo no pudo ser validado o no es un PDF");
         }
+        //Validación previa antes de devolver el documento
+        String problemaDocumento = null;
+        if (documento != null) {
+            if (!documento.getSignValidate()) {
+                problemaDocumento = "Problema con la integridad en la firma electrónica";
+            }
+            if (!documento.getDocValidate()) {
+                problemaDocumento = "Problema con la integridad del documento\n" + (problemaDocumento == null ? "" : problemaDocumento);
+            }
+            if (documento.getError() != null) {
+                problemaDocumento = "Error General: " + documento.getError() + "\n" + (problemaDocumento == null ? "" : problemaDocumento);
+            }
+            if (problemaDocumento != null) {
+                throw new ProblemaDocumentoException("El documento " + nombreDocumento + " presenta lo siguiente:\n" + problemaDocumento + "\nvuelva a intentar");
+            }
+        }
         //Consumo del Servicio Web en REST
         Client client = null; // Inicializa el cliente fuera del bloque try
         try {
@@ -252,14 +270,17 @@ public class ServicioSistemaTransversal {
      * Almacena el documento firmado en el sistema tranversarl, mediante la
      * invocación de un Web Service (SOAP).
      *
+     * @param documentoTo
      * @param usuario
      * @param documento
      * @param archivo
      * @param datosFirmante
      * @param url
      * @throws SistemaTransversalException
+     * @throws ProblemaDocumentoException
      */
-    public void almacenarDocumento(String usuario, String documento, String archivo, String datosFirmante, URL url) throws SistemaTransversalException {
+    public void almacenarDocumento(Documento documentoTo, String usuario, String documento, String archivo, String datosFirmante, URL url)
+            throws SistemaTransversalException, ProblemaDocumentoException {
         try {
             MessageFactory factory = MessageFactory.newInstance();
             SOAPMessage soapMessage = factory.createMessage();
@@ -277,6 +298,22 @@ public class ServicioSistemaTransversal {
             String cargo = "";
             bodyElement.addChildElement("set_var_institucion").addTextNode(institucion);
             bodyElement.addChildElement("set_var_cargo").addTextNode(cargo);
+            //Validación previa antes de devolver el documento
+            String problemaDocumento = null;
+            if (documentoTo != null) {
+                if (!documentoTo.getSignValidate()) {
+                    problemaDocumento = "Problema con la integridad en la firma electrónica";
+                }
+                if (!documentoTo.getDocValidate()) {
+                    problemaDocumento = "Problema con la integridad del documento\n" + (problemaDocumento == null ? "" : problemaDocumento);
+                }
+                if (documentoTo.getError() != null) {
+                    problemaDocumento = "Error General: " + documentoTo.getError() + "\n" + (problemaDocumento == null ? "" : problemaDocumento);
+                }
+                if (problemaDocumento != null) {
+                    throw new ProblemaDocumentoException("El documento " + documento + " presenta lo siguiente:\n" + problemaDocumento + "\nvuelva a intentar");
+                }
+            }
 
             SOAPConnection connection = SOAPConnectionFactory.newInstance().createConnection();
             SOAPMessage response = connection.call(soapMessage, url);

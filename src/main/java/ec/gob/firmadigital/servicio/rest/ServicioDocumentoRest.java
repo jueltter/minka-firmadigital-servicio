@@ -25,6 +25,7 @@ import ec.gob.firmadigital.servicio.ServicioSistemaTransversal;
 import ec.gob.firmadigital.servicio.exception.TokenExpiradoException;
 import ec.gob.firmadigital.servicio.exception.TokenInvalidoException;
 import ec.gob.firmadigital.servicio.exception.Base64InvalidoException;
+import ec.gob.firmadigital.servicio.exception.ProblemaDocumentoException;
 import ec.gob.firmadigital.servicio.exception.ServicioSistemaTransversalException;
 import java.io.StringReader;
 import java.time.ZonedDateTime;
@@ -260,6 +261,10 @@ public class ServicioDocumentoRest {
             System.out.println("ServicioDocumentoRest::actualizarDocumentos No se encontraron documentos para firmar");
             servicioLog.error("ServicioDocumentoRest::actualizarDocumentos", e.getMessage());
             return generarErrorResponse("No se encontraron documentos para firmar");
+        } catch (ProblemaDocumentoException e) {
+            System.out.println("ServicioDocumentoRest::actualizarDocumentos No se devolvieron documentos");
+            servicioLog.error("ServicioDocumentoRest::actualizarDocumentos", e.getMessage());
+            return generarErrorResponse("No se devolvieron documentos");
         } catch (TokenInvalidoException e) {
             System.out.println("ServicioDocumentoRest::actualizarDocumentos Token invalido: " + token);
             servicioLog.error("ServicioDocumentoRest::actualizarDocumentos", "Token invalido: " + token);

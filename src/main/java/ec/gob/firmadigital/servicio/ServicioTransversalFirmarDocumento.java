@@ -45,6 +45,7 @@ import ec.gob.firmadigital.libreria.model.InMemoryDocument;
 import com.itextpdf.kernel.crypto.BadPasswordException;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
+import ec.gob.firmadigital.servicio.exception.ProblemaDocumentoException;
 import jakarta.ejb.EJB;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -86,7 +87,7 @@ public class ServicioTransversalFirmarDocumento {
 
     public String transversalFirmarDocumento(@NotNull String jwt, @NotNull String pkcs12, @NotNull String password,
             @NotNull String documentoBase64, String formatoDocumento,
-            String llx, String lly, String pagina, String tipoEstampado, String razon, String base64) {
+            String llx, String lly, String pagina, String tipoEstampado, String razon, String base64) throws ProblemaDocumentoException {
 
         String sistemaTransversal;
         DatosUsuario datosUsuario;
@@ -171,10 +172,8 @@ public class ServicioTransversalFirmarDocumento {
             return retorno;
         }
         if (byteDocumentoSigned != null) {
-            try {
+            try (InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumento); PdfReader pdfReader = new PdfReader(inputStreamDocumento);) {
                 //Verificar Documento
-                InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumentoSigned);
-                PdfReader pdfReader = new PdfReader(inputStreamDocumento);
                 Signer signer = new BasePdfSigner();
                 java.util.List<SignInfo> signInfos;
                 signInfos = signer.getSigners(byteDocumentoSigned);
@@ -189,6 +188,22 @@ public class ServicioTransversalFirmarDocumento {
                 retorno = ex.toString();
             }
         }
+        //Validación previa antes de devolver el documento
+        String problemaDocumento = null;
+        if (documento != null) {
+            if (!documento.getSignValidate()) {
+                problemaDocumento = "Problema con la integridad en la firma electrónica";
+            }
+            if (!documento.getDocValidate()) {
+                problemaDocumento = "Problema con la integridad del documento\n" + (problemaDocumento == null ? "" : problemaDocumento);
+            }
+            if (documento.getError() != null) {
+                problemaDocumento = "Error General: " + documento.getError() + "\n" + (problemaDocumento == null ? "" : problemaDocumento);
+            }
+            if (problemaDocumento != null) {
+                retorno = problemaDocumento;
+            }
+        }
         if (documento == null) {
             documento = new Documento(false, false, new ArrayList<>(), retorno);
         }
@@ -196,7 +211,7 @@ public class ServicioTransversalFirmarDocumento {
         if (documento.getError() == null) {
             String nombreSistema = sistemaTransversal;
             LOGGER.log(Level.INFO, "Documento enviado al sistema {0}, firmado por {1}, sistema operativo {2}, tamano documento (bytes) {3}", new Object[]{nombreSistema, hashMD5(datosUsuario.getCedula()), obtenerSO(base64), byteDocumentoSigned.length});
-            this.servicioLog.info("ServicioAppFirmarDocumento::firmarDocumento", "Documento enviado al sistema " + nombreSistema + ", firmado por "
+            this.servicioLog.info("ServicioTransversalFirmarDocumento::transversalFirmarDocumento", "Documento enviado al sistema " + nombreSistema + ", firmado por "
                     + hashMD5(datosUsuario.getCedula()) + ", sistema operativo "
                     + obtenerSO(base64) + ", tamano documento (bytes) " + byteDocumentoSigned.length);
         }

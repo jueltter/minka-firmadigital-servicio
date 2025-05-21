@@ -98,22 +98,19 @@ public class ServicioValidacionPdf {
             throws KeyStoreException, SignatureException, OcspValidationException {
 
         try {
-            byte[] pdf;
-            pdf = Base64Util.decode(archivoBase64);
+            byte[] byteDocumento = Base64Util.decode(archivoBase64);
 
             Signer signer = new BasePdfSigner();
             List<SignInfo> firmas;
 
-            InputStream inputStreamDocumento = new ByteArrayInputStream(pdf);
-            PdfReader pdfReader = new PdfReader(inputStreamDocumento);
-            try (PdfDocument pdfDocument = new PdfDocument(pdfReader)) {
+            try (InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumento); PdfReader pdfReader = new PdfReader(inputStreamDocumento);PdfDocument pdfDocument = new PdfDocument(pdfReader)) {
                 String mensajeAnalisisDocumento = checkPDF(pdfDocument);
                 if (mensajeAnalisisDocumento != null) {
                     LOGGER.log(Level.WARNING, "XploitException: {0}", mensajeAnalisisDocumento);
                     return Response.status(Status.BAD_REQUEST).entity(mensajeAnalisisDocumento)
                             .build();
                 } else {
-                    firmas = signer.getSigners(pdf);
+                    firmas = signer.getSigners(byteDocumento);
                     // Para construir un array de firmantes
                     JsonArrayBuilder arrayBuilder = Json.createArrayBuilder();
                     JsonObjectBuilder objectBuilder = Json.createObjectBuilder();

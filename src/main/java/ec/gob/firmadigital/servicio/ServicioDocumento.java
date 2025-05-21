@@ -32,6 +32,7 @@ import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
 import ec.gob.firmadigital.libreria.sign.xades.XAdESSigner;
 import ec.gob.firmadigital.libreria.utils.Utils;
 import ec.gob.firmadigital.servicio.exception.ServicioSistemaTransversalException;
+import ec.gob.firmadigital.servicio.exception.ProblemaDocumentoException;
 import com.itextpdf.kernel.pdf.PdfReader;
 import java.io.IOException;
 import java.net.URL;
@@ -164,10 +165,11 @@ public class ServicioDocumento {
      * @throws ec.gob.firmadigital.servicio.DocumentoNoExisteException
      * @throws
      * ec.gob.firmadigital.servicio.exception.ServicioSistemaTransversalException
+     * @throws ec.gob.firmadigital.servicio.exception.ProblemaDocumentoException
      */
     public int actualizarDocumentos(String token, Map<Long, String> archivos, String cedulaJson, String base64)
             throws TokenInvalidoException, CedulaInvalidaException, TokenExpiradoException, Base64InvalidoException,
-            CertificadoRevocadoException, DocumentoNoExisteException, ServicioSistemaTransversalException {
+            CertificadoRevocadoException, DocumentoNoExisteException, ServicioSistemaTransversalException, ProblemaDocumentoException {
         Map<String, Object> parametros = servicioToken.parseToken(token);
 
         String ids = (String) parametros.get("ids");
@@ -217,13 +219,13 @@ public class ServicioDocumento {
                     // Se valida la extension del archivo
                     String mimeTypeRest = FileUtil.getMimeType(byteDocumento);
                     if (mimeTypeRest.contains("pdf")) {
-                        InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumento);
-                        PdfReader pdfReader = new PdfReader(inputStreamDocumento);
-                        Signer signer = new BasePdfSigner();
-                        signInfos = signer.getSigners(byteDocumento);
-                        documentoTo = Utils.pdfToDocumento(pdfReader, signInfos);
-                        datosFirmante = documentoTo.getCertificados().get(documentoTo.getCertificados().size() - 1).getDatosUsuario().getNombre()
-                                + documentoTo.getCertificados().get(documentoTo.getCertificados().size() - 1).getDatosUsuario().getApellido();
+                        try (InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumento); PdfReader pdfReader = new PdfReader(inputStreamDocumento);) {
+                            Signer signer = new BasePdfSigner();
+                            signInfos = signer.getSigners(byteDocumento);
+                            documentoTo = Utils.pdfToDocumento(pdfReader, signInfos);
+                            datosFirmante = documentoTo.getCertificados().get(documentoTo.getCertificados().size() - 1).getDatosUsuario().getNombre()
+                                    + documentoTo.getCertificados().get(documentoTo.getCertificados().size() - 1).getDatosUsuario().getApellido();
+                        }
                     }
                     if (mimeTypeRest.contains("xml")) {
                         datosFirmante = "";
@@ -242,7 +244,7 @@ public class ServicioDocumento {
                     servicioSistemaTransversal.almacenarDocumentoREST(documentoTo, documento.getCedula(), documento.getNombre(),
                             archivoBase64, url, apiKeyRest);
                 } else {
-                    servicioSistemaTransversal.almacenarDocumento(documento.getCedula(), documento.getNombre(),
+                    servicioSistemaTransversal.almacenarDocumento(documentoTo, documento.getCedula(), documento.getNombre(),
                             archivoBase64, datosFirmante, url);
                 }
                 documentosFirmados++;
@@ -253,7 +255,7 @@ public class ServicioDocumento {
                         + ", firmado por " + FileUtil.hashMD5(cedulaToken)
                         + ", sistema operativo " + obtenerSO(base64)
                         + ", tamano documento (bytes) " + documento.getArchivo().length);
-            } catch (SistemaTransversalException e) {
+            } catch (SistemaTransversalException | ProblemaDocumentoException e) {
                 String mensajeError = "No se pudo enviar el documento al sistema " + nombreSistema + "\nCausa: " + e.getLocalizedMessage();
                 servicioLog.error("ServicioDocumento::actualizarDocumentos", mensajeError);
                 LOGGER.log(Level.SEVERE, mensajeError);
