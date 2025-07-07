@@ -46,6 +46,7 @@ import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
 import ec.gob.firmadigital.libreria.model.Document;
 import ec.gob.firmadigital.libreria.model.InMemoryDocument;
+import ec.gob.firmadigital.servicio.exception.ProblemaDocumentoException;
 import jakarta.ejb.EJB;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -94,7 +95,7 @@ public class ServicioAppFirmarDocumento {
             @NotNull String password, @NotNull String documentoBase64,
             @NotNull String versionFirmaEC, @NotNull String formatoDocumento,
             String llx, String lly, String pagina, String tipoEstampado,
-            String razon, @NotNull String base64) {
+            String razon, @NotNull String base64) throws ProblemaDocumentoException {
         DatosUsuario datosUsuario = null;
         Documento documento = null;
         String retorno = null;
@@ -182,10 +183,8 @@ public class ServicioAppFirmarDocumento {
             return retorno;
         }
         if (byteDocumentoSigned != null) {
-            try {
+            try (InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumento); PdfReader pdfReader = new PdfReader(inputStreamDocumento);) {
                 //Verificar Documento
-                InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumentoSigned);
-                PdfReader pdfReader = new PdfReader(inputStreamDocumento);
                 Signer signer = new BasePdfSigner();
                 java.util.List<SignInfo> signInfos;
                 signInfos = signer.getSigners(byteDocumentoSigned);
@@ -198,6 +197,22 @@ public class ServicioAppFirmarDocumento {
                 retorno = sve.toString();
             } catch (Exception ex) {
                 retorno = ex.toString();
+            }
+        }
+        //Validación previa antes de devolver el documento
+        String problemaDocumento = null;
+        if (documento != null) {
+            if (!documento.getSignValidate()) {
+                problemaDocumento = "Problema con la integridad en la firma electrónica";
+            }
+            if (!documento.getDocValidate()) {
+                problemaDocumento = "Problema con la integridad del documento\n" + (problemaDocumento == null ? "" : problemaDocumento);
+            }
+            if (documento.getError() != null) {
+                problemaDocumento = "Error General: " + documento.getError() + "\n" + (problemaDocumento == null ? "" : problemaDocumento);
+            }
+            if (problemaDocumento != null) {
+                retorno = problemaDocumento;
             }
         }
         if (documento == null) {

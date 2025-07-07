@@ -95,45 +95,45 @@ public class ServicioAppValidarCertificadoDigital {
             String version = buscarVersion(base64);
             if (version.contains("Version enabled")) {
                 byte encodedPkcs12[] = Base64.getDecoder().decode(pkcs12);
-                InputStream inputStreamPkcs12 = new ByteArrayInputStream(encodedPkcs12);
+                try (InputStream inputStreamPkcs12 = new ByteArrayInputStream(encodedPkcs12)) {
+                    // Obtener keyStore
+                    KeyStoreProvider ksp = new FileKeyStoreProvider(inputStreamPkcs12);
+                    String decodedPassword = new String(Base64.getDecoder().decode(password));
+                    KeyStore keyStore = ksp.getKeystore(decodedPassword.toCharArray());
+                    List<Alias> signingAliases = KeyStoreUtilities.getSigningAliases(keyStore);
+                    String alias = signingAliases.get(0).getAlias();
 
-                // Obtener keyStore
-                KeyStoreProvider ksp = new FileKeyStoreProvider(inputStreamPkcs12);
-                String decodedPassword = new String(Base64.getDecoder().decode(password));
-                KeyStore keyStore = ksp.getKeystore(decodedPassword.toCharArray());
-                List<Alias> signingAliases = KeyStoreUtilities.getSigningAliases(keyStore);
-                String alias = signingAliases.get(0).getAlias();
-
-                X509Certificate x509Certificate = (X509Certificate) keyStore.getCertificate(alias);
-                DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
-                TemporalAccessor accessor = dateTimeFormatter.parse(TiempoUtils.getFechaHoraServidor(null, base64));
-                Date fechaHoraISO = Date.from(Instant.from(accessor));
-                //Validad certificado revocado
-                Date fechaRevocado = UtilsCrlOcsp.validarFechaRevocado(x509Certificate, null);
-                if (fechaRevocado != null && fechaRevocado.compareTo(fechaHoraISO) <= 0) {
-                    retorno = "Certificado revocado: " + fechaRevocado;
-                    revocado = true;
-                } else {
-                    revocado = false;
+                    X509Certificate x509Certificate = (X509Certificate) keyStore.getCertificate(alias);
+                    DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
+                    TemporalAccessor accessor = dateTimeFormatter.parse(TiempoUtils.getFechaHoraServidor(null, base64));
+                    Date fechaHoraISO = Date.from(Instant.from(accessor));
+                    //Validad certificado revocado
+                    Date fechaRevocado = UtilsCrlOcsp.validarFechaRevocado(x509Certificate, null);
+                    if (fechaRevocado != null && fechaRevocado.compareTo(fechaHoraISO) <= 0) {
+                        retorno = "Certificado revocado: " + fechaRevocado;
+                        revocado = true;
+                    } else {
+                        revocado = false;
+                    }
+                    if (fechaHoraISO.compareTo(x509Certificate.getNotBefore()) <= 0 || fechaHoraISO.compareTo(x509Certificate.getNotAfter()) >= 0) {
+                        retorno = "Certificado expirado";
+                        expirado = true;
+                    } else {
+                        expirado = false;
+                    }
+                    DatosUsuario datosUsuario = CertEcUtils.getDatosUsuarios(x509Certificate);
+                    certificado = new Certificado(
+                            x509Certificate.getSerialNumber().toString(),
+                            Util.getCN(x509Certificate),
+                            CertEcUtils.getNombreCA(x509Certificate),
+                            Utils.dateToCalendar(x509Certificate.getNotBefore()),
+                            Utils.dateToCalendar(x509Certificate.getNotAfter()),
+                            null,
+                            Utils.dateToCalendar(UtilsCrlOcsp.validarFechaRevocado(x509Certificate, null)),
+                            expirado,
+                            datosUsuario);
+                    certificado.setKeyUsages(Utils.validacionKeyUsages(x509Certificate));
                 }
-                if (fechaHoraISO.compareTo(x509Certificate.getNotBefore()) <= 0 || fechaHoraISO.compareTo(x509Certificate.getNotAfter()) >= 0) {
-                    retorno = "Certificado expirado";
-                    expirado = true;
-                } else {
-                    expirado = false;
-                }
-                DatosUsuario datosUsuario = CertEcUtils.getDatosUsuarios(x509Certificate);
-                certificado = new Certificado(
-                        x509Certificate.getSerialNumber().toString(),
-                        Util.getCN(x509Certificate),
-                        CertEcUtils.getNombreCA(x509Certificate),
-                        Utils.dateToCalendar(x509Certificate.getNotBefore()),
-                        Utils.dateToCalendar(x509Certificate.getNotAfter()),
-                        null,
-                        Utils.dateToCalendar(UtilsCrlOcsp.validarFechaRevocado(x509Certificate, null)),
-                        expirado,
-                        datosUsuario);
-                certificado.setKeyUsages(Utils.validacionKeyUsages(x509Certificate));
             } else {
                 retorno = version;
             }

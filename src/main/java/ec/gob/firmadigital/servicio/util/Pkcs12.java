@@ -21,11 +21,14 @@ import ec.gob.firmadigital.libreria.keystore.FileKeyStoreProvider;
 import ec.gob.firmadigital.libreria.keystore.KeyStoreProvider;
 import ec.gob.firmadigital.libreria.keystore.KeyStoreUtilities;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.util.Base64;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  *
@@ -35,9 +38,12 @@ public class Pkcs12 {
 
     public static KeyStore getKeyStore(String pkcs12, String password) throws KeyStoreException {
         byte decodedPkcs12[] = Base64.getDecoder().decode(pkcs12);
-        InputStream inputStreamPkcs12 = new ByteArrayInputStream(decodedPkcs12);
-
-        KeyStoreProvider ksp = new FileKeyStoreProvider(inputStreamPkcs12);
+        KeyStoreProvider ksp = null;
+        try (InputStream inputStreamPkcs12 = new ByteArrayInputStream(decodedPkcs12);) {
+            ksp = new FileKeyStoreProvider(inputStreamPkcs12);
+        } catch (IOException ex) {
+            Logger.getLogger(Pkcs12.class.getName()).log(Level.SEVERE, null, ex);
+        }
         return ksp.getKeystore(password.toCharArray());
     }
 
