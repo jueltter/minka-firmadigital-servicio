@@ -217,41 +217,53 @@ public class ServicioSistemaTransversal {
             jsonDoc.addProperty("integridadDocumento", false);
             jsonDoc.addProperty("error", "El archivo no pudo ser validado o no es un PDF");
         }
-        //Validación previa antes de devolver el documento
-        String problemaDocumento = null;
-        if (documento != null) {
-            if (!documento.getSignValidate()) {
-                problemaDocumento = "Problema con la integridad en la firma electrónica";
-            }
-            if (!documento.getDocValidate()) {
-                problemaDocumento = "Problema con la integridad del documento\n" + (problemaDocumento == null ? "" : problemaDocumento);
-            }
-            if (documento.getError() != null) {
-                problemaDocumento = "Error General: " + documento.getError() + "\n" + (problemaDocumento == null ? "" : problemaDocumento);
-            }
-            if (problemaDocumento != null) {
-                throw new ProblemaDocumentoException("El documento " + nombreDocumento + " presenta lo siguiente:\n" + problemaDocumento + "\nvuelva a intentar");
+        //Validación previa antes de devolver el documento PDF
+        if (nombreDocumento.toLowerCase().endsWith(".pdf")) {
+            String problemaDocumento = null;
+            if (documento != null) {
+                if (!documento.getSignValidate()) {
+                    problemaDocumento = "Problema con la integridad en la firma electrónica";
+                }
+                if (!documento.getDocValidate()) {
+                    problemaDocumento = "Problema con la integridad del documento\n" + (problemaDocumento == null ? "" : problemaDocumento);
+                }
+                if (documento.getError() != null) {
+                    problemaDocumento = "Error General: " + documento.getError() + "\n" + (problemaDocumento == null ? "" : problemaDocumento);
+                }
+                if (problemaDocumento != null) {
+                    throw new ProblemaDocumentoException("El documento " + nombreDocumento + " presenta lo siguiente:\n" + problemaDocumento + "\nvuelva a intentar");
+                }
             }
         }
-        //Consumo del Servicio Web en REST
-        Client client = null; // Inicializa el cliente fuera del bloque try
-        try {
-            client = ClientBuilder.newClient();
+
+        // Usando try-with-resources para manejo automático de cierre
+        try (Client client = ClientBuilder.newClient()) {
             WebTarget target = client.target(url.toString());
-            Response response = target.request().header(API_KEY_HEADER_PARAMETER, apiKeyRest).header("Content-Type", MediaType.APPLICATION_JSON).post(Entity.json(jsonDoc.toString()));
-            String resultado = response.readEntity(String.class);
-            System.out.println("response.getStatus(): " + response.getStatus() + " response.getStatusInfo(): " + response.getStatusInfo() + " response.readEntity(String.class): " + resultado);
-            if ("OK".equals(resultado)) {
-                return;
-            } else if ("ERROR".equals(resultado)) {
-                throw new SistemaTransversalException("Se devuelve error del sistema transversal: " + resultado);
-            } else {
-                throw new SistemaTransversalException("Resultado invalido del sistema transversal: " + resultado);
+            // Construir la entidad como un recurso autocerrable
+            try (Response response = target.request()
+                    .header(API_KEY_HEADER_PARAMETER, apiKeyRest)
+                    .header("Content-Type", MediaType.APPLICATION_JSON)
+                    .post(Entity.json(jsonDoc.toString()))) {
+                // Procesar respuesta de manera eficiente
+                String resultado = response.readEntity(String.class);
+                System.out.printf("Respuesta - Status: %d %s, Contenido: %s%n",
+                        response.getStatus(),
+                        response.getStatusInfo(),
+                        resultado);
+                switch (resultado) {
+                    case "OK" -> {
+                        return;
+                    }
+                    case "ERROR" ->
+                        throw new SistemaTransversalException(
+                                "Error del sistema transversal: " + resultado);
+                    default ->
+                        throw new SistemaTransversalException(
+                                "Resultado inválido del sistema transversal: " + resultado);
+                }
             }
-        } finally {
-            if (client != null) {
-                client.close(); // Cierra el cliente en el bloque finally
-            }
+        } catch (RuntimeException e) {
+            throw new SistemaTransversalException("Error en comunicación con sistema transversal", e);
         }
     }
 

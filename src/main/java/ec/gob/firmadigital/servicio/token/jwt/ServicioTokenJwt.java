@@ -19,7 +19,6 @@ import ec.gob.firmadigital.servicio.token.ServicioToken;
 import ec.gob.firmadigital.servicio.exception.TokenExpiradoException;
 import ec.gob.firmadigital.servicio.exception.TokenInvalidoException;
 import ec.gob.firmadigital.servicio.exception.Base64InvalidoException;
-import ec.gob.firmadigital.servicio.util.Base64Util;
 import java.util.Date;
 import java.util.Map;
 import java.util.logging.Level;
@@ -31,16 +30,15 @@ import jakarta.ejb.Singleton;
 import jakarta.ejb.Startup;
 import jakarta.ejb.Lock;
 import jakarta.ejb.LockType;
-import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.MalformedJwtException;
-import io.jsonwebtoken.MissingClaimException;
 import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.SignatureException;
+import io.jsonwebtoken.security.SignatureException;
 import io.jsonwebtoken.UnsupportedJwtException;
-import io.jsonwebtoken.impl.DefaultClaims;
-import io.jsonwebtoken.impl.crypto.MacProvider;
+import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.io.Encoders;
 
 /**
  * Servicio para trabajar con tokens tipo JWT (https://jwt.io).
@@ -72,7 +70,7 @@ public class ServicioTokenJwt implements ServicioToken {
     /**
      * Algoritmo de firma HMAC por defecto
      */
-    private static final SignatureAlgorithm DEFAULT_SIGNATURE_ALGORITHM = SignatureAlgorithm.HS512;
+    private static final String DEFAULT_SIGNATURE_ALGORITHM = "HmacSHA512";
 
     /**
      * Nombre de la propiedad de sistema que contiene la llave secreta, en
@@ -119,9 +117,11 @@ public class ServicioTokenJwt implements ServicioToken {
      */
     @Override
     public String generarToken(Map<String, Object> parametros, Date expiracion) {
-        Claims claims = new DefaultClaims(parametros);
-        return Jwts.builder().setClaims(claims).signWith(DEFAULT_SIGNATURE_ALGORITHM, secretKey)
-                .setExpiration(expiracion).compact();
+        return Jwts.builder()
+                .claims(parametros)
+                .expiration(expiracion)
+                .signWith(secretKey)
+                .compact();
     }
 
     /**
@@ -131,8 +131,12 @@ public class ServicioTokenJwt implements ServicioToken {
     @Override
     public Map<String, Object> parseToken(String token) throws TokenInvalidoException, TokenExpiradoException {
         try {
-            return Jwts.parser().setSigningKey(secretKey).parseClaimsJws(token).getBody();
-        } catch (MalformedJwtException | SignatureException | UnsupportedJwtException | IllegalArgumentException | MissingClaimException e) {
+            return Jwts.parser()
+                    .verifyWith(secretKey)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
+        } catch (MalformedJwtException | SignatureException | UnsupportedJwtException | IllegalArgumentException e) {
             throw new TokenInvalidoException(e);
         } catch (ExpiredJwtException e) {
             throw new TokenExpiradoException(e);
@@ -145,7 +149,7 @@ public class ServicioTokenJwt implements ServicioToken {
      * @return
      */
     public static SecretKey generarLlaveSecreta() {
-        return MacProvider.generateKey(DEFAULT_SIGNATURE_ALGORITHM);
+        return Keys.secretKeyFor(SignatureAlgorithm.HS512);
     }
 
     /**
@@ -169,7 +173,7 @@ public class ServicioTokenJwt implements ServicioToken {
      * @return una llave privada en formato Base 64.
      */
     public static String codificarLlaveSecreta(SecretKey key) {
-        return Base64Util.encode(key.getEncoded());
+        return Encoders.BASE64.encode(key.getEncoded());
     }
 
     /**
@@ -180,7 +184,12 @@ public class ServicioTokenJwt implements ServicioToken {
      * @throws Base64InvalidoException
      */
     public static SecretKey decodificarLlaveSecreta(String keyBase64) throws Base64InvalidoException {
-        return new SecretKeySpec(Base64Util.decode(keyBase64), DEFAULT_SIGNATURE_ALGORITHM.getJcaName());
+        try {
+            byte[] keyBytes = Decoders.BASE64.decode(keyBase64);
+            return new SecretKeySpec(keyBytes, DEFAULT_SIGNATURE_ALGORITHM);
+        } catch (Exception e) {
+            throw new Base64InvalidoException(e);
+        }
     }
 
     // Generar llave secreta randomica en Base 64

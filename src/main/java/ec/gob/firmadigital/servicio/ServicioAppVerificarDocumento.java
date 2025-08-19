@@ -104,7 +104,7 @@ public class ServicioAppVerificarDocumento {
             return retorno;
         } catch (java.lang.UnsupportedOperationException uoe) {
             retorno = "No es posible procesar el documento desde dispositivo móvil\nIntentar en FirmaEC de Escritorio";
-        } catch (com.itextpdf.io.IOException ioe) {
+        } catch (com.itextpdf.io.exceptions.IOException ioe) {
             retorno = "El archivo no es PDF";
         } catch (SignatureVerificationException sve) {
             retorno = sve.toString();

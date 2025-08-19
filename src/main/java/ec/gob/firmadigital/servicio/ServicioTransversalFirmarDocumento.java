@@ -40,9 +40,7 @@ import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
 import ec.gob.firmadigital.libreria.utils.Json;
 import ec.gob.firmadigital.libreria.utils.TiempoUtils;
 import ec.gob.firmadigital.servicio.token.ServicioToken;
-import ec.gob.firmadigital.libreria.model.Document;
-import ec.gob.firmadigital.libreria.model.InMemoryDocument;
-import com.itextpdf.kernel.crypto.BadPasswordException;
+import com.itextpdf.kernel.exceptions.BadPasswordException;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
 import ec.gob.firmadigital.servicio.exception.ProblemaDocumentoException;
@@ -85,9 +83,19 @@ public class ServicioTransversalFirmarDocumento {
 
     private static final Logger LOGGER = Logger.getLogger(ec.gob.firmadigital.servicio.ServicioTransversalFirmarDocumento.class.getName());
 
+    /**
+     * Busca un Firmar Documento.
+     *
+     * @param jwt
+     * @param pkcs12
+     * @param password
+     * @param documentoBase64
+     * @param formatoDocumento
+     * @return json
+     */
     public String transversalFirmarDocumento(@NotNull String jwt, @NotNull String pkcs12, @NotNull String password,
             @NotNull String documentoBase64, String formatoDocumento,
-            String llx, String lly, String pagina, String tipoEstampado, String razon, String base64) throws ProblemaDocumentoException {
+            String llx, String lly, String pagina, String tipoEstampado, String razon, @NotNull String base64) throws ProblemaDocumentoException {
 
         String sistemaTransversal;
         DatosUsuario datosUsuario;
@@ -114,9 +122,7 @@ public class ServicioTransversalFirmarDocumento {
                 byteDocumentoSigned = firmador.firmarXML(keyStore, alias, byteDocumento, decodedPassword.toCharArray(), null, null, base64);
             }
             if ("pdf".equalsIgnoreCase(formatoDocumento)) {
-                Document document = new InMemoryDocument(byteDocumento);
-                try (InputStream is = document.openStream()) {
-                    PdfReader pdfReader = new PdfReader(is);
+                try (InputStream is = new ByteArrayInputStream(byteDocumento); PdfReader pdfReader = new PdfReader(is);) {
                     PdfDocument pdfDocument = new PdfDocument(pdfReader);
                     String mensajeAnalisisDocumento = checkPDF(pdfDocument);
                     if (mensajeAnalisisDocumento != null) {
@@ -172,7 +178,7 @@ public class ServicioTransversalFirmarDocumento {
             return retorno;
         }
         if (byteDocumentoSigned != null) {
-            try (InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumento); PdfReader pdfReader = new PdfReader(inputStreamDocumento);) {
+            try (InputStream is = new ByteArrayInputStream(byteDocumentoSigned); PdfReader pdfReader = new PdfReader(is);) {
                 //Verificar Documento
                 Signer signer = new BasePdfSigner();
                 java.util.List<SignInfo> signInfos;
@@ -180,7 +186,7 @@ public class ServicioTransversalFirmarDocumento {
                 documento = pdfToDocumento(pdfReader, signInfos);
             } catch (java.lang.UnsupportedOperationException uoe) {
                 retorno = "No es posible procesar el documento\nIntentar en FirmaEC de Escritorio";
-            } catch (com.itextpdf.io.IOException ioe) {
+            } catch (com.itextpdf.io.exceptions.IOException ioe) {
                 retorno = "El archivo no es PDF";
             } catch (SignatureVerificationException sve) {
                 retorno = sve.toString();

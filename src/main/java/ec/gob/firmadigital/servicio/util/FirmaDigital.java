@@ -25,14 +25,12 @@ import ec.gob.firmadigital.libreria.exceptions.RubricaException;
 import ec.gob.firmadigital.libreria.exceptions.SignatureVerificationException;
 import ec.gob.firmadigital.libreria.exceptions.XploitException;
 import ec.gob.firmadigital.libreria.utils.X509CertificateUtils;
-import ec.gob.firmadigital.libreria.model.Document;
-import ec.gob.firmadigital.libreria.model.InMemoryDocument;
 import ec.gob.firmadigital.libreria.sign.DigestAlgorithm;
 import ec.gob.firmadigital.libreria.sign.PrivateKeySigner;
-import ec.gob.firmadigital.libreria.sign.SignConstants;
 import ec.gob.firmadigital.libreria.sign.pdf.PadesBasicSigner;
 import ec.gob.firmadigital.libreria.sign.xades.XAdESSigner;
-import com.itextpdf.kernel.crypto.BadPasswordException;
+import com.itextpdf.kernel.exceptions.BadPasswordException;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.KeyStore;
@@ -101,8 +99,7 @@ public class FirmaDigital {
             PrivateKey key = (PrivateKey) keyStore.getKey(alias, keyStorePassword);
             Certificate[] certChain = keyStore.getCertificateChain(alias);
             if (x509CertificateUtils.validarX509Certificate((X509Certificate) keyStore.getCertificate(alias), api, base64)) {//validación de firmaEC
-                Document document = new InMemoryDocument(docByteArry);
-                try (InputStream is = document.openStream()) {
+                try (InputStream is = new ByteArrayInputStream(docByteArry);) {
                     // Crear un RubricaSigner para firmar el MessageDigest del documento
                     PrivateKeySigner signer = new PrivateKeySigner(key, DigestAlgorithm.forName(HASH_ALGORITHM));
                     // Crear un PdfSigner para firmar el documento
@@ -116,7 +113,7 @@ public class FirmaDigital {
             if (x509CertificateUtils.getError() != null) {
                 throw new SignatureVerificationException(x509CertificateUtils.getError());
             }
-        } catch (com.itextpdf.io.IOException ioe) {
+        } catch (com.itextpdf.io.exceptions.IOException ioe) {
             throw new DocumentoException("El archivo no es PDF");
         } catch (IOException ioe) {
             throw new DocumentoException("El archivo no es PDF");
@@ -175,13 +172,11 @@ public class FirmaDigital {
             SignatureVerificationException,
             ConexionException {
         byte[] signed = null;
-        PrivateKey key = (PrivateKey) keyStore.getKey(alias, keyStorePassword);
-        Certificate[] certChain = keyStore.getCertificateChain(alias);
         X509CertificateUtils x509CertificateUtils = new X509CertificateUtils();
         try {
             if (x509CertificateUtils.validarX509Certificate((X509Certificate) keyStore.getCertificate(alias), api, base64)) {//validación de firmaEC
-                XAdESSigner signer = new XAdESSigner();
-                signed = signer.sign(docByteArry, SignConstants.SIGN_ALGORITHM_SHA512WITHRSA, key, certChain, null, base64);
+                XAdESSigner xAdESSigner = new XAdESSigner();
+                signed = xAdESSigner.sign(docByteArry, keyStore, keyStorePassword);
             } else {
                 throw new CertificadoInvalidoException(x509CertificateUtils.getError());
             }

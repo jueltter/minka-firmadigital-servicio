@@ -25,6 +25,8 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import jakarta.xml.bind.DatatypeConverter;
+import java.io.UnsupportedEncodingException;
+import java.security.NoSuchAlgorithmException;
 
 /**
  * Servicio para invocar Web Services de los sistemas transaccionales, utilizado
@@ -54,7 +56,6 @@ public class ServicioSistemaMobile {
             q.setParameter("nombre", nombre);
             return q.getSingleResult();
         } catch (Exception e) {
-            e.printStackTrace();
             throw new ServicioSistemaMobileException("No se encontro el sistema mobile " + nombre, e.getCause());
         }
     }
@@ -93,7 +94,7 @@ public class ServicioSistemaMobile {
             md.update(apiKey.getBytes("UTF-8"));
             byte[] digest = md.digest();
             return DatatypeConverter.printHexBinary(digest).toLowerCase();
-        } catch (Exception e) {
+        } catch (UnsupportedEncodingException | NoSuchAlgorithmException e) {
             throw new RuntimeException(e);
         }
     }
