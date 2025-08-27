@@ -27,7 +27,7 @@ import ec.gob.firmadigital.libreria.exceptions.XploitException;
 import ec.gob.firmadigital.libreria.utils.X509CertificateUtils;
 import ec.gob.firmadigital.libreria.sign.DigestAlgorithm;
 import ec.gob.firmadigital.libreria.sign.PrivateKeySigner;
-import ec.gob.firmadigital.libreria.sign.pdf.PadesBasicSigner;
+import ec.gob.firmadigital.libreria.sign.pdf.PadesBasic;
 import ec.gob.firmadigital.libreria.sign.xades.XAdESSigner;
 import com.itextpdf.kernel.exceptions.BadPasswordException;
 import java.io.ByteArrayInputStream;
@@ -103,9 +103,9 @@ public class FirmaDigital {
                     // Crear un RubricaSigner para firmar el MessageDigest del documento
                     PrivateKeySigner signer = new PrivateKeySigner(key, DigestAlgorithm.forName(HASH_ALGORITHM));
                     // Crear un PdfSigner para firmar el documento
-                    PadesBasicSigner pdfSigner = new PadesBasicSigner(signer);
+                    PadesBasic pdfSigner = new PadesBasic(signer);
                     // Firmar el documento
-                    signed = pdfSigner.sign(is, key, certChain, properties);
+                    signed = pdfSigner.sign(is, signer, certChain, properties);
                 }
             } else {
                 throw new CertificadoInvalidoException(x509CertificateUtils.getError());
@@ -113,9 +113,7 @@ public class FirmaDigital {
             if (x509CertificateUtils.getError() != null) {
                 throw new SignatureVerificationException(x509CertificateUtils.getError());
             }
-        } catch (com.itextpdf.io.exceptions.IOException ioe) {
-            throw new DocumentoException("El archivo no es PDF");
-        } catch (IOException ioe) {
+        } catch (com.itextpdf.io.exceptions.IOException | IOException ioe) {
             throw new DocumentoException("El archivo no es PDF");
         } catch (SignatureVerificationException sve) {
             throw new SignatureVerificationException(x509CertificateUtils.getError());

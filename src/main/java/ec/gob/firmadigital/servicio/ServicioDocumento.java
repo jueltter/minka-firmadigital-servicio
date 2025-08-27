@@ -27,7 +27,7 @@ import ec.gob.firmadigital.libreria.exceptions.CertificadoInvalidoException;
 import ec.gob.firmadigital.libreria.exceptions.DocumentoException;
 import ec.gob.firmadigital.libreria.sign.SignInfo;
 import ec.gob.firmadigital.libreria.sign.Signer;
-import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
+import ec.gob.firmadigital.libreria.sign.pdf.PadesSigner;
 import ec.gob.firmadigital.libreria.sign.xades.XAdESSigner;
 import ec.gob.firmadigital.libreria.utils.Utils;
 import ec.gob.firmadigital.servicio.exception.ServicioSistemaTransversalException;
@@ -260,7 +260,7 @@ public class ServicioDocumento {
         try {
             if (mimeTypeRest.contains("pdf")) {
                 try (InputStream is = new ByteArrayInputStream(byteDocumento); PdfReader pdfReader = new PdfReader(is)) {
-                    Signer signer = new BasePdfSigner();
+                    Signer signer = new PadesSigner();
                     List<SignInfo> signInfos = signer.getSigners(byteDocumento);
                     documentoTo = Utils.pdfToDocumento(pdfReader, signInfos);
                     var certificado = documentoTo.getCertificados().get(documentoTo.getCertificados().size() - 1);

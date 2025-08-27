@@ -26,7 +26,7 @@ import ec.gob.firmadigital.servicio.token.ServicioToken;
 import ec.gob.firmadigital.libreria.certificate.to.Documento;
 import ec.gob.firmadigital.libreria.sign.SignInfo;
 import ec.gob.firmadigital.libreria.sign.Signer;
-import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
+import ec.gob.firmadigital.libreria.sign.pdf.PadesSigner;
 import ec.gob.firmadigital.libreria.utils.Json;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
@@ -84,16 +84,19 @@ public class ServicioTransversalVerificarDocumento {
                 mensajeAnalisisDocumento = checkPDF(pdfDocument);
             }
             if (mensajeAnalisisDocumento != null) {
-                LOGGER.log(Level.WARNING, "XploitException: {0}", mensajeAnalisisDocumento);
                 throw new XploitException(mensajeAnalisisDocumento);
             } else {
                 try (InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumento); PdfReader pdfReader = new PdfReader(inputStreamDocumento)) {
-                    Signer signer = new BasePdfSigner();
+                    Signer signer = new PadesSigner();
                     java.util.List<SignInfo> signInfos;
                     signInfos = signer.getSigners(byteDocumento);
                     documento = pdfToDocumento(pdfReader, signInfos);
                 }
             }
+        } catch (XploitException xe) {
+            retorno = "XploitException: " + xe.getMessage();
+            LOGGER.log(Level.WARNING, retorno);
+            return retorno;
         } catch (TokenInvalidoException ex) {
             retorno = "JWT Inválido";
             return retorno;
@@ -111,8 +114,9 @@ public class ServicioTransversalVerificarDocumento {
         } finally {
             if (documento == null) {
                 documento = new Documento(false, false, new ArrayList<>(), retorno);
+            } else {
+                LOGGER.log(Level.INFO, "Documento verificado desde el sistema {0}, con sistema operativo {1}, tamano documento (bytes) {2}", new Object[]{sistemaTransversal, obtenerSO(base64), byteDocumento.length});
             }
-            LOGGER.log(Level.INFO, "Documento verificado desde el sistema {0}, con sistema operativo {1}, tamano documento (bytes) {2}", new Object[]{sistemaTransversal, obtenerSO(base64), byteDocumento.length});
             return Json.generarJsonDocumento(documento);
         }
     }

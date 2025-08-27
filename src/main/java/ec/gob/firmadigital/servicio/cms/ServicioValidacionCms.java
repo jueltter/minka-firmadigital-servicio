@@ -23,7 +23,6 @@ import ec.gob.firmadigital.libreria.exceptions.SignatureVerificationException;
 import ec.gob.firmadigital.libreria.certificate.to.DatosUsuario;
 import ec.gob.firmadigital.libreria.exceptions.EntidadCertificadoraNoValidaException;
 import ec.gob.firmadigital.libreria.sign.cms.VerificadorCMS;
-import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
 import jakarta.ejb.Stateless;
 import jakarta.json.Json;
 import jakarta.json.JsonArrayBuilder;
@@ -85,7 +84,7 @@ public class ServicioValidacionCms {
             
             objectBuilder.add("firmantes", arrayBuilder.build());
         } catch (EntidadCertificadoraNoValidaException ex) {
-            Logger.getLogger(BasePdfSigner.class.getName()).log(Level.SEVERE, null, ex);
+            Logger.getLogger(ServicioValidacionCms.class.getName()).log(Level.SEVERE, null, ex);
             objectBuilder.add("error", "Entidad Certificadora no reconocida");
         }
         String json = objectBuilder.build().toString();

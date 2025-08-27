@@ -32,6 +32,7 @@ import ec.gob.firmadigital.servicio.util.Propiedades;
 import com.itextpdf.kernel.exceptions.BadPasswordException;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
+import ec.gob.firmadigital.libreria.exceptions.DocumentoException;
 import jakarta.ejb.EJB;
 import java.io.IOException;
 import java.net.HttpURLConnection;
@@ -143,6 +144,7 @@ public class ServicioAppFirmarDocumentoTransversal {
                     actualizarDocumentos(tokenJwt, documentosFirmados, cedula);
                 }
             } finally {
+                System.out.println("resultado: " + resultado);
                 return resultado;
             }
         } else {
@@ -192,17 +194,15 @@ public class ServicioAppFirmarDocumentoTransversal {
                             Properties properties = Propiedades.propiedades(versionFirmaEC, llx, lly, pagina, tipoEstampado, razon, null, fechaHora, base64);
                             documentoFirmado = firmador.firmarPDF(keyStore, alias, documento, password.toCharArray(), properties, url, base64);
                         }
-                    } catch (XploitException xe) {
-                        throw new XploitException(xe.getMessage());
                     }
                 }
+            } catch (XploitException xe) {
+                resultado = "XploitException: " + xe.getMessage();
+                LOGGER.log(Level.WARNING, resultado);
+                throw xe;
             } catch (ConexionException ce) {
                 resultado = "Servidor FirmaEC: " + ce.getMessage();
                 throw ce;
-            } catch (XploitException xe) {
-                resultado = xe.getMessage();
-                LOGGER.log(Level.WARNING, "XploitException: {0}", resultado);
-                throw xe;
             } catch (BadPasswordException bpe) {
                 resultado = "Documento protegido con contraseña";
                 throw bpe;
@@ -224,9 +224,12 @@ public class ServicioAppFirmarDocumentoTransversal {
             } catch (RubricaException re) {
                 resultado = "No es posible procesar el documento";
                 throw re;
+            } catch (DocumentoException de) {
+                resultado = de.getMessage();
+                throw de;
             } catch (IOException | NoSuchAlgorithmException e) {
                 resultado = "Excepción no conocida: " + e.getMessage();
-                System.out.println("resultado: " + resultado);
+                throw e;
             }
             documentosFirmados.put(id, documentoFirmado);
         }

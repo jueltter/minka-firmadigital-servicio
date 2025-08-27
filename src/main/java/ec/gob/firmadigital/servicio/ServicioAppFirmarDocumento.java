@@ -34,7 +34,7 @@ import ec.gob.firmadigital.libreria.exceptions.RubricaException;
 import ec.gob.firmadigital.libreria.exceptions.SignatureVerificationException;
 import ec.gob.firmadigital.libreria.sign.SignInfo;
 import ec.gob.firmadigital.libreria.sign.Signer;
-import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
+import ec.gob.firmadigital.libreria.sign.pdf.PadesSigner;
 import ec.gob.firmadigital.libreria.utils.Json;
 import ec.gob.firmadigital.libreria.utils.TiempoUtils;
 import ec.gob.firmadigital.servicio.exception.ServicioVersionException;
@@ -129,22 +129,20 @@ public class ServicioAppFirmarDocumento {
                             Properties properties = Propiedades.propiedades(versionFirmaEC, llx, lly, pagina, tipoEstampado, razon, null, fechaHora, base64);
                             byteDocumentoSigned = firmador.firmarPDF(keyStore, alias, byteDocumento, decodedPassword.toCharArray(), properties, null, base64);
                         }
-                    } catch (XploitException xe) {
-                        throw new XploitException(xe.getMessage());
                     }
                 }
             } else {
                 retorno = version;
             }
+        } catch (XploitException xe) {
+            retorno = "XploitException: " + xe.getMessage();
+            LOGGER.log(Level.WARNING, retorno);
+            return retorno;
         } catch (TokenInvalidoException ex) {
             retorno = "JWT Inválido";
             return retorno;
         } catch (TokenExpiradoException ex) {
             retorno = "JWT expirado";
-            return retorno;
-        } catch (XploitException xe) {
-            retorno = xe.getMessage();
-            LOGGER.log(Level.WARNING, "XploitException: {0}", retorno);
             return retorno;
         } catch (BadPasswordException bpe) {
             retorno = "Documento protegido con contraseña";
@@ -175,13 +173,12 @@ public class ServicioAppFirmarDocumento {
             return retorno;
         } catch (IOException | NoSuchAlgorithmException e) {
             retorno = "Excepción no conocida: " + e.getMessage();
-            System.out.println("resultado: " + retorno);
             return retorno;
         }
         if (byteDocumentoSigned != null) {
             try (InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumentoSigned); PdfReader pdfReader = new PdfReader(inputStreamDocumento);) {
                 //Verificar Documento
-                Signer signer = new BasePdfSigner();
+                Signer signer = new PadesSigner();
                 java.util.List<SignInfo> signInfos;
                 signInfos = signer.getSigners(byteDocumentoSigned);
                 documento = pdfToDocumento(pdfReader, signInfos);
