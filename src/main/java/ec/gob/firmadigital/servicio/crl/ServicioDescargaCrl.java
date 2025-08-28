@@ -156,6 +156,9 @@ public class ServicioDescargaCrl {
         LOGGER.info("Descargando CRL de LETMI2...");
         X509CRL letmi2Crl = downloadCrl(ServicioCRL.LETMI2_CRL);
 
+        LOGGER.info("Descargando CRL de APPFIRMAS...");
+        X509CRL appFirmasCrl = downloadCrl(ServicioCRL.APP_FIRMAS_CRL);
+
         try (Connection conn = ds.getConnection(); PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO crl (serial, fecharevocacion, razonrevocacion, entidadcertificadora) VALUES (?,?,?,?) "
                 + "ON CONFLICT (serial) "
@@ -166,24 +169,18 @@ public class ServicioDescargaCrl {
             int contadorBCE = 0;
             int contadorSD1 = 0, contadorSD2 = 0, contadorSD3 = 0, contadorSD4 = 0, contadorSD5 = 0;
             int contadorCJ = 0;
-            int contadorANFAC1 = 0;
-            int contadorANFAC2 = 0;
+            int contadorANFAC1 = 0, contadorANFAC2 = 0;
             int contadorDIGERCIC = 0;
             int contadorUANATACA1 = 0, contadorUANATACA2 = 0;
             int contadorDATIL = 0;
             int contadorARGOSDATA = 0;
             int contadorLAZZATE = 0;
-            int contadorALPHATECHNOLOGIES1 = 0;
-            int contadorALPHATECHNOLOGIES2 = 0;
-            int contadorCorpNewBest1 = 0;
-            int contadorCorpNewBest2 = 0;
-            int contadorCorpNewBest3 = 0;
+            int contadorALPHATECHNOLOGIES1 = 0, contadorALPHATECHNOLOGIES2 = 0;
+            int contadorCorpNewBest1 = 0, contadorCorpNewBest2 = 0, contadorCorpNewBest3 = 0;
             int contadorFirmaSegura = 0;
-            int contadorLazzateCa1 = 0;
-            int contadorLazzateCa2 = 0;
-            int contadorLazzateCaWeGo = 0;
-            int contadorLetmi1 = 0;
-            int contadorLetmi2 = 0;
+            int contadorLazzateCa1 = 0, contadorLazzateCa2 = 0, contadorLazzateCaWeGo = 0;
+            int contadorLetmi1 = 0, contadorLetmi2 = 0;
+            int contadorAppFirmas = 0;
 
             if (bceCrl != null) {
                 contadorBCE = insertarCrl(bceCrl, 1, ps);
@@ -363,6 +360,12 @@ public class ServicioDescargaCrl {
             } else {
                 LOGGER.info("No se inserta LETMI2 (21)");
             }
+            if (appFirmasCrl != null) {
+                contadorAppFirmas = insertarCrl(appFirmasCrl, 22, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados APPFIRMAS (22): {0}", contadorAppFirmas);
+            } else {
+                LOGGER.info("No se inserta APPFIRMAS (22)");
+            }
 
             int total = contadorBCE + contadorSD1 + contadorSD2 + contadorSD3
                     + contadorSD4 + contadorSD5 + contadorCJ + contadorANFAC1
@@ -371,7 +374,7 @@ public class ServicioDescargaCrl {
                     + contadorLAZZATE + contadorALPHATECHNOLOGIES1 + contadorALPHATECHNOLOGIES2
                     + contadorCorpNewBest1 + contadorCorpNewBest2 + contadorCorpNewBest3
                     + contadorFirmaSegura + contadorLazzateCa1 + contadorLazzateCa2
-                    + contadorLazzateCaWeGo + contadorLetmi1 + contadorLetmi2;
+                    + contadorLazzateCaWeGo + contadorLetmi1 + contadorLetmi2 + contadorAppFirmas;
             LOGGER.log(Level.INFO, "Registros insertados/actualizados Total: {0}", total);
 
             LOGGER.info("Finalizado!");
