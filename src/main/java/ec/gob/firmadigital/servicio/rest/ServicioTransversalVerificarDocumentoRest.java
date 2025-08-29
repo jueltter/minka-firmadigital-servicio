@@ -33,7 +33,7 @@ import jakarta.ws.rs.core.MediaType;
  */
 @Stateless
 @Path("/transversalverificardocumento")
-public class ServicioTransversalVerificarDocumentoRest {
+public class ServicioTransversalVerificarDocumentoRest extends RequestSizeFilter {
 
     @EJB
     private ServicioTransversalVerificarDocumento servicioTransversalVerificarDocumento;

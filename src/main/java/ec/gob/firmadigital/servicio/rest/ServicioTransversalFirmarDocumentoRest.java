@@ -36,7 +36,7 @@ import jakarta.ws.rs.core.MediaType;
  */
 @Stateless
 @Path("/transversalfirmardocumento")
-public class ServicioTransversalFirmarDocumentoRest {
+public class ServicioTransversalFirmarDocumentoRest extends RequestSizeFilter {
 
     @EJB
     private ServicioTransversalFirmarDocumento servicioTransversalFirmarDocumento;
