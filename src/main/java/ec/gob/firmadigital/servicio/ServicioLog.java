@@ -37,6 +37,7 @@ public class ServicioLog {
 
     @TransactionAttribute(TransactionAttributeType.REQUIRES_NEW)
     public void log(Severidad severidad, String categoria, String descripcion) {
+        descripcion = (descripcion.length() <= 300) ? descripcion : descripcion.substring(0, 299);
         Log log = new Log(severidad, categoria, descripcion);
         em.persist(log);
     }

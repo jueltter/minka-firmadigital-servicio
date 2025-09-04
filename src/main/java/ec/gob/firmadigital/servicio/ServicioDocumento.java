@@ -239,8 +239,6 @@ public class ServicioDocumento {
                 byte[] byteDocumento = java.util.Base64.getDecoder().decode(archivoBase64);
                 processDocument(byteDocumento, documento, nombreSistema, url, cedulaToken, base64);
                 documentosFirmados++;
-            } catch (SistemaTransversalException ex) {
-                LOGGER.log(Level.SEVERE, ex.getMessage());
             } finally {
                 // Limpieza garantizada del documento
                 em.remove(documento);
@@ -253,7 +251,7 @@ public class ServicioDocumento {
     // Método auxiliar para procesamiento de documentos
     private void processDocument(byte[] byteDocumento, Documento documento, String nombreSistema,
             URL url, String cedulaToken, String base64)
-            throws SistemaTransversalException, ProblemaDocumentoException {
+            throws ProblemaDocumentoException {
         String mimeTypeRest = FileUtil.getMimeType(byteDocumento);
         ec.gob.firmadigital.libreria.certificate.to.Documento documentoTo = null;
         String datosFirmante = "";
@@ -302,17 +300,17 @@ public class ServicioDocumento {
                     + ", firmado por " + FileUtil.hashMD5(cedulaToken)
                     + ", sistema operativo " + obtenerSO(base64)
                     + ", tamano documento (bytes) " + documento.getArchivo().length);
-        } catch (SistemaTransversalException | ProblemaDocumentoException e) {
+        } catch (SistemaTransversalException | ServicioSistemaTransversalException e) {
             String mensajeError = "No se pudo enviar el documento al sistema " + nombreSistema + "\nCausa: " + e.getLocalizedMessage();
-            servicioLog.error("ServicioDocumento::actualizarDocumentos", mensajeError);
+            servicioLog.error("ServicioDocumento::processDocument", mensajeError);
             LOGGER.log(Level.SEVERE, mensajeError);
-        } catch (IOException e) {
             throw new ProblemaDocumentoException("Error en la verificación de firma", e);
-        } catch (DocumentoException | CertificadoInvalidoException e) {
+        } catch (DocumentoException | ConexionException | ProblemaDocumentoException | IOException e) {
             LOGGER.log(Level.SEVERE, "Error al procesar documento", e);
             throw new ProblemaDocumentoException("Error al procesar documento", e);
-        } catch (ConexionException | EntidadCertificadoraNoValidaException | ServicioSistemaTransversalException ex) {
-            LOGGER.log(Level.SEVERE, ex.getMessage());
+        } catch (CertificadoInvalidoException | EntidadCertificadoraNoValidaException ex) {
+            LOGGER.log(Level.SEVERE, "Error en la verificación de firma", ex.getMessage());
+            throw new ProblemaDocumentoException("Error en la verificación de firma", ex);
         } finally {
             // Limpieza explícita de datos pesados
             if (documentoTo != null) {
