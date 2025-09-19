@@ -34,18 +34,16 @@ import ec.gob.firmadigital.libreria.exceptions.RubricaException;
 import ec.gob.firmadigital.libreria.exceptions.SignatureVerificationException;
 import ec.gob.firmadigital.libreria.sign.SignInfo;
 import ec.gob.firmadigital.libreria.sign.Signer;
-import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
+import ec.gob.firmadigital.libreria.sign.pdf.PadesSigner;
 import ec.gob.firmadigital.libreria.utils.Json;
 import ec.gob.firmadigital.libreria.utils.TiempoUtils;
 import ec.gob.firmadigital.servicio.exception.ServicioVersionException;
 import ec.gob.firmadigital.servicio.token.ServicioToken;
 import ec.gob.firmadigital.servicio.exception.TokenExpiradoException;
 import ec.gob.firmadigital.servicio.exception.TokenInvalidoException;
-import com.itextpdf.kernel.crypto.BadPasswordException;
+import com.itextpdf.kernel.exceptions.BadPasswordException;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
-import ec.gob.firmadigital.libreria.model.Document;
-import ec.gob.firmadigital.libreria.model.InMemoryDocument;
 import ec.gob.firmadigital.servicio.exception.ProblemaDocumentoException;
 import jakarta.ejb.EJB;
 import java.io.ByteArrayInputStream;
@@ -122,9 +120,7 @@ public class ServicioAppFirmarDocumento {
                     byteDocumentoSigned = firmador.firmarXML(keyStore, alias, byteDocumento, decodedPassword.toCharArray(), null, null, base64);
                 }
                 if ("pdf".equalsIgnoreCase(formatoDocumento)) {
-                    Document document = new InMemoryDocument(byteDocumento);
-                    try (InputStream is = document.openStream()) {
-                        PdfReader pdfReader = new PdfReader(is);
+                    try (InputStream is = new ByteArrayInputStream(byteDocumento); PdfReader pdfReader = new PdfReader(is);) {
                         PdfDocument pdfDocument = new PdfDocument(pdfReader);
                         String mensajeAnalisisDocumento = checkPDF(pdfDocument);
                         if (mensajeAnalisisDocumento != null) {
@@ -133,22 +129,20 @@ public class ServicioAppFirmarDocumento {
                             Properties properties = Propiedades.propiedades(versionFirmaEC, llx, lly, pagina, tipoEstampado, razon, null, fechaHora, base64);
                             byteDocumentoSigned = firmador.firmarPDF(keyStore, alias, byteDocumento, decodedPassword.toCharArray(), properties, null, base64);
                         }
-                    } catch (XploitException xe) {
-                        throw new XploitException(xe.getMessage());
                     }
                 }
             } else {
                 retorno = version;
             }
+        } catch (XploitException xe) {
+            retorno = "XploitException: " + xe.getMessage();
+            LOGGER.log(Level.WARNING, retorno);
+            return retorno;
         } catch (TokenInvalidoException ex) {
             retorno = "JWT Inválido";
             return retorno;
         } catch (TokenExpiradoException ex) {
             retorno = "JWT expirado";
-            return retorno;
-        } catch (XploitException xe) {
-            retorno = xe.getMessage();
-            LOGGER.log(Level.WARNING, "XploitException: {0}", retorno);
             return retorno;
         } catch (BadPasswordException bpe) {
             retorno = "Documento protegido con contraseña";
@@ -179,19 +173,18 @@ public class ServicioAppFirmarDocumento {
             return retorno;
         } catch (IOException | NoSuchAlgorithmException e) {
             retorno = "Excepción no conocida: " + e.getMessage();
-            System.out.println("resultado: " + retorno);
             return retorno;
         }
         if (byteDocumentoSigned != null) {
-            try (InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumento); PdfReader pdfReader = new PdfReader(inputStreamDocumento);) {
+            try (InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumentoSigned); PdfReader pdfReader = new PdfReader(inputStreamDocumento);) {
                 //Verificar Documento
-                Signer signer = new BasePdfSigner();
+                Signer signer = new PadesSigner();
                 java.util.List<SignInfo> signInfos;
                 signInfos = signer.getSigners(byteDocumentoSigned);
                 documento = pdfToDocumento(pdfReader, signInfos);
             } catch (java.lang.UnsupportedOperationException uoe) {
                 retorno = "No es posible procesar el documento desde dispositivo móvil\nIntentar en FirmaEC de Escritorio";
-            } catch (com.itextpdf.io.IOException ioe) {
+            } catch (com.itextpdf.io.exceptions.IOException ioe) {
                 retorno = "El archivo no es PDF";
             } catch (SignatureVerificationException sve) {
                 retorno = sve.toString();

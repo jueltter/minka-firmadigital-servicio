@@ -23,7 +23,18 @@ package ec.gob.firmadigital.servicio.exception;
  */
 public class Base64InvalidoException extends Exception {
 
-    public Base64InvalidoException(IllegalArgumentException cause) {
+    public Base64InvalidoException() {
+    }
+
+    public Base64InvalidoException(String message) {
+        super(message);
+    }
+
+    public Base64InvalidoException(Throwable cause) {
         super(cause);
+    }
+
+    public Base64InvalidoException(String message, Throwable cause) {
+        super(message, cause);
     }
 }

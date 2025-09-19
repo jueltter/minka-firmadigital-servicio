@@ -24,7 +24,7 @@ import ec.gob.firmadigital.libreria.certificate.to.Documento;
 import ec.gob.firmadigital.libreria.utils.Utils;
 import ec.gob.firmadigital.libreria.sign.SignInfo;
 import ec.gob.firmadigital.libreria.sign.Signer;
-import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
+import ec.gob.firmadigital.libreria.sign.pdf.PadesSigner;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -44,18 +44,18 @@ import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 
 @Stateless
 @Path("/validacionavanzadapdf")
 public class ServicioValidacionPdfRest {
 
-    private static final Logger LOGGER = Logger.getLogger(ec.gob.firmadigital.servicio.rest.ServicioValidacionPdfRest.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(ServicioValidacionPdfRest.class.getName());
 
     @POST
     @Consumes(MediaType.TEXT_PLAIN)
     @Produces(MediaType.APPLICATION_JSON)
+    @Deprecated
     public Response verificarPdf(String archivoBase64)
             throws Exception {
         byte[] byteDocumento = java.util.Base64.getDecoder().decode(archivoBase64);
@@ -64,11 +64,10 @@ public class ServicioValidacionPdfRest {
             mensajeAnalisisDocumento = checkPDF(pdfDocument);
         }
         if (mensajeAnalisisDocumento != null) {
-            LOGGER.log(Level.WARNING, "XploitException: {0}", mensajeAnalisisDocumento);
             throw new XploitException(mensajeAnalisisDocumento);
         } else {
             try (InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumento); PdfReader pdfReader = new PdfReader(inputStreamDocumento)) {
-                Signer signer = new BasePdfSigner();
+                Signer signer = new PadesSigner();
                 java.util.List<SignInfo> signInfos;
                 signInfos = signer.getSigners(byteDocumento);
                 try {

@@ -29,11 +29,10 @@ import ec.gob.firmadigital.servicio.util.FirmaDigital;
 import ec.gob.firmadigital.servicio.util.JsonProcessor;
 import ec.gob.firmadigital.servicio.util.Pkcs12;
 import ec.gob.firmadigital.servicio.util.Propiedades;
-import com.itextpdf.kernel.crypto.BadPasswordException;
+import com.itextpdf.kernel.exceptions.BadPasswordException;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
-import ec.gob.firmadigital.libreria.model.Document;
-import ec.gob.firmadigital.libreria.model.InMemoryDocument;
+import ec.gob.firmadigital.libreria.exceptions.DocumentoException;
 import jakarta.ejb.EJB;
 import java.io.IOException;
 import java.net.HttpURLConnection;
@@ -60,6 +59,7 @@ import jakarta.ws.rs.client.Invocation;
 import jakarta.ws.rs.client.WebTarget;
 import jakarta.ws.rs.core.Form;
 import jakarta.ws.rs.core.Response;
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.io.StringReader;
 import java.io.UnsupportedEncodingException;
@@ -144,6 +144,7 @@ public class ServicioAppFirmarDocumentoTransversal {
                     actualizarDocumentos(tokenJwt, documentosFirmados, cedula);
                 }
             } finally {
+                System.out.println("resultado: " + resultado);
                 return resultado;
             }
         } else {
@@ -184,9 +185,7 @@ public class ServicioAppFirmarDocumentoTransversal {
                     documentoFirmado = firmador.firmarXML(keyStore, alias, documento, password.toCharArray(), null, url, base64);
                 }
                 if ("pdf".equalsIgnoreCase(formatoDocumento)) {
-                    Document document = new InMemoryDocument(documento);
-                    try (InputStream is = document.openStream()) {
-                        PdfReader pdfReader = new PdfReader(is);
+                    try (InputStream is = new ByteArrayInputStream(documento); PdfReader pdfReader = new PdfReader(is);) {
                         PdfDocument pdfDocument = new PdfDocument(pdfReader);
                         String mensajeAnalisisDocumento = checkPDF(pdfDocument);
                         if (mensajeAnalisisDocumento != null) {
@@ -195,17 +194,15 @@ public class ServicioAppFirmarDocumentoTransversal {
                             Properties properties = Propiedades.propiedades(versionFirmaEC, llx, lly, pagina, tipoEstampado, razon, null, fechaHora, base64);
                             documentoFirmado = firmador.firmarPDF(keyStore, alias, documento, password.toCharArray(), properties, url, base64);
                         }
-                    } catch (XploitException xe) {
-                        throw new XploitException(xe.getMessage());
                     }
                 }
+            } catch (XploitException xe) {
+                resultado = "XploitException: " + xe.getMessage();
+                LOGGER.log(Level.WARNING, resultado);
+                throw xe;
             } catch (ConexionException ce) {
                 resultado = "Servidor FirmaEC: " + ce.getMessage();
                 throw ce;
-            } catch (XploitException xe) {
-                resultado = xe.getMessage();
-                LOGGER.log(Level.WARNING, "XploitException: {0}", resultado);
-                throw xe;
             } catch (BadPasswordException bpe) {
                 resultado = "Documento protegido con contraseña";
                 throw bpe;
@@ -227,9 +224,12 @@ public class ServicioAppFirmarDocumentoTransversal {
             } catch (RubricaException re) {
                 resultado = "No es posible procesar el documento";
                 throw re;
+            } catch (DocumentoException de) {
+                resultado = de.getMessage();
+                throw de;
             } catch (IOException | NoSuchAlgorithmException e) {
                 resultado = "Excepción no conocida: " + e.getMessage();
-                System.out.println("resultado: " + resultado);
+                throw e;
             }
             documentosFirmados.put(id, documentoFirmado);
         }
@@ -237,9 +237,7 @@ public class ServicioAppFirmarDocumentoTransversal {
     }
 
     private String bajarDocumentos(String tokenJwt) throws Exception {
-        Client client = null; // Inicializa el cliente fuera del bloque try
-        try {
-            client = ClientBuilder.newClient();
+        try (Client client = ClientBuilder.newClient()) {
             WebTarget target = client.target(restServiceUrl + tokenJwt);
             Invocation.Builder builder = target.request();
             Invocation invocation = builder.buildGet();
@@ -250,10 +248,6 @@ public class ServicioAppFirmarDocumentoTransversal {
             body = response.readEntity(String.class);
             resultado = leerBodyErrores(statusCode, body);
             return body;
-        } finally {
-            if (client != null) {
-                client.close(); // Cierra el cliente en el bloque finally
-            }
         }
     }
 
@@ -261,9 +255,7 @@ public class ServicioAppFirmarDocumentoTransversal {
             throws Exception {
         String json = JsonProcessor.buildJson(documentosFirmados, cedula);
 
-        Client client = null; // Inicializa el cliente fuera del bloque try
-        try {
-            client = ClientBuilder.newClient();
+        try (Client client = ClientBuilder.newClient()) {
             WebTarget target = client.target(restServiceUrl + tokenJwt);
             Invocation.Builder builder = target.request();
             Form form = new Form();
@@ -284,10 +276,6 @@ public class ServicioAppFirmarDocumentoTransversal {
                 LOGGER.log(Level.SEVERE, "BadRequestException: {0}", e.getResponse().readEntity(String.class));
             } catch (WebApplicationException e) {
                 LOGGER.log(Level.SEVERE, "WebApplicationException: {0}", e.getResponse().readEntity(String.class));
-            }
-        } finally {
-            if (client != null) {
-                client.close(); // Cierra el cliente en el bloque finally
             }
         }
     }

@@ -43,6 +43,9 @@ public class JsonProcessor {
     /**
      * Transforma una cadena de texto JSON con documentos en Base 64 en un Map
      * de archivos binarios.
+     *
+     * @param json
+     * @return
      */
     public static Map<Long, byte[]> parseJsonDocumentos(String json) {
         Map<Long, byte[]> documentosDecoder = new HashMap<>();
@@ -84,13 +87,17 @@ public class JsonProcessor {
                 return "No se firmaron los documentos";
             }
         } catch (JsonSyntaxException e) {
-            e.printStackTrace();
-            return "Problemas con la respuesta desde el servidor";
+            LOGGER.log(Level.SEVERE, "Problemas con la respuesta desde el servidor: {0}\n{1}", new Object[]{json, e.getMessage()});
+            return "Problemas con la respuesta desde el servidor: " + json + "\n" + e.getMessage();
         }
     }
 
     /**
      * Crear una cadena de texto JSON para representar documentos en Base 64.
+     *
+     * @param documentos
+     * @param cedula
+     * @return
      */
     public static String buildJson(Map<Long, byte[]> documentos, String cedula) {
         // Documentos a retornar
@@ -113,6 +120,10 @@ public class JsonProcessor {
 
     /**
      * Crear una cadena de texto JSON con información del API para autorizar.
+     *
+     * @param sistema
+     * @param url
+     * @return
      */
     public static String buildJsonApi(String sistema, String url) {
         JsonObject jsonObject = new JsonObject();

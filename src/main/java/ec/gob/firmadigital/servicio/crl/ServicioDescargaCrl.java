@@ -123,8 +123,11 @@ public class ServicioDescargaCrl {
         LOGGER.info("Descargando CRL de LAZZATE...");
         X509CRL lazzateCrl = downloadCrl(ServicioCRL.LAZZATE_CRL);
 
-        LOGGER.info("Descargando CRL de ALPHATECHNOLOGIES...");
-        X509CRL alphaTechnologiesCrl = downloadCrl(ServicioCRL.ALPHATECHNOLOGIES_CRL);
+        LOGGER.info("Descargando CRL de ALPHATECHNOLOGIES1...");
+        X509CRL alphaTechnologiesCrl1 = downloadCrl(ServicioCRL.ALPHATECHNOLOGIES_CA1_CRL);
+
+        LOGGER.info("Descargando CRL de ALPHATECHNOLOGIES2...");
+        X509CRL alphaTechnologiesCrl2 = downloadCrl(ServicioCRL.ALPHATECHNOLOGIES_CA2_CRL);
 
         LOGGER.info("Descargando CRL de CORPNEWBEST 1...");
         X509CRL corpNewBestCrl1 = downloadCrl(ServicioCRL.CORPNEWBEST_CRL1);
@@ -147,6 +150,15 @@ public class ServicioDescargaCrl {
         LOGGER.info("Descargando CRL de LAZZATEWEGO...");
         X509CRL lazzateCaWeGoCrl = downloadCrl(ServicioCRL.LAZZATE_WE_GO_CRL);
 
+        LOGGER.info("Descargando CRL de LETMI1...");
+        X509CRL letmi1Crl = downloadCrl(ServicioCRL.LETMI1_CRL);
+
+        LOGGER.info("Descargando CRL de LETMI2...");
+        X509CRL letmi2Crl = downloadCrl(ServicioCRL.LETMI2_CRL);
+
+        LOGGER.info("Descargando CRL de APPFIRMAS...");
+        X509CRL appFirmasCrl = downloadCrl(ServicioCRL.APP_FIRMAS_CRL);
+
         try (Connection conn = ds.getConnection(); PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO crl (serial, fecharevocacion, razonrevocacion, entidadcertificadora) VALUES (?,?,?,?) "
                 + "ON CONFLICT (serial) "
@@ -157,21 +169,18 @@ public class ServicioDescargaCrl {
             int contadorBCE = 0;
             int contadorSD1 = 0, contadorSD2 = 0, contadorSD3 = 0, contadorSD4 = 0, contadorSD5 = 0;
             int contadorCJ = 0;
-            int contadorANFAC1 = 0;
-            int contadorANFAC2 = 0;
+            int contadorANFAC1 = 0, contadorANFAC2 = 0;
             int contadorDIGERCIC = 0;
             int contadorUANATACA1 = 0, contadorUANATACA2 = 0;
             int contadorDATIL = 0;
             int contadorARGOSDATA = 0;
             int contadorLAZZATE = 0;
-            int contadorALPHATECHNOLOGIES = 0;
-            int contadorCorpNewBest1 = 0;
-            int contadorCorpNewBest2 = 0;
-            int contadorCorpNewBest3 = 0;
+            int contadorALPHATECHNOLOGIES1 = 0, contadorALPHATECHNOLOGIES2 = 0;
+            int contadorCorpNewBest1 = 0, contadorCorpNewBest2 = 0, contadorCorpNewBest3 = 0;
             int contadorFirmaSegura = 0;
-            int contadorLazzateCa1 = 0;
-            int contadorLazzateCa2 = 0;
-            int contadorLazzateCaWeGo = 0;
+            int contadorLazzateCa1 = 0, contadorLazzateCa2 = 0, contadorLazzateCaWeGo = 0;
+            int contadorLetmi1 = 0, contadorLetmi2 = 0;
+            int contadorAppFirmas = 0;
 
             if (bceCrl != null) {
                 contadorBCE = insertarCrl(bceCrl, 1, ps);
@@ -278,70 +287,94 @@ public class ServicioDescargaCrl {
                 LOGGER.info("No se inserta LAZZATE (10)");
             }
 
-            if (alphaTechnologiesCrl != null) {
-                contadorALPHATECHNOLOGIES = insertarCrl(alphaTechnologiesCrl, 11, ps);
-                LOGGER.log(Level.INFO, "Registros insertados/actualizados ALPHATECHNOLOGIES (11): {0}", contadorALPHATECHNOLOGIES);
+            if (alphaTechnologiesCrl1 != null) {
+                contadorALPHATECHNOLOGIES1 = insertarCrl(alphaTechnologiesCrl1, 11, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados ALPHATECHNOLOGIES (11): {0}", contadorALPHATECHNOLOGIES1);
             } else {
                 LOGGER.info("No se inserta ALPHATECHNOLOGIES (11)");
             }
+            if (alphaTechnologiesCrl2 != null) {
+                contadorALPHATECHNOLOGIES2 = insertarCrl(alphaTechnologiesCrl2, 12, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados ALPHATECHNOLOGIES (12): {0}", contadorALPHATECHNOLOGIES2);
+            } else {
+                LOGGER.info("No se inserta ALPHATECHNOLOGIES (12)");
+            }
 
             if (corpNewBestCrl1 != null) {
-                contadorCorpNewBest1 = insertarCrl(corpNewBestCrl1, 12, ps);
-                LOGGER.log(Level.INFO, "Registros insertados/actualizados CORPNEWBEST 1 (12): {0}", contadorCorpNewBest1);
+                contadorCorpNewBest1 = insertarCrl(corpNewBestCrl1, 13, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados CORPNEWBEST 1 (13): {0}", contadorCorpNewBest1);
             } else {
-                LOGGER.info("No se inserta CORPNEWBEST 1 (12)");
+                LOGGER.info("No se inserta CORPNEWBEST 1 (13)");
             }
 
             if (corpNewBestCrl2 != null) {
-                contadorCorpNewBest2 = insertarCrl(corpNewBestCrl2, 13, ps);
-                LOGGER.log(Level.INFO, "Registros insertados/actualizados CORPNEWBEST 2 (13): {0}", contadorCorpNewBest2);
+                contadorCorpNewBest2 = insertarCrl(corpNewBestCrl2, 14, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados CORPNEWBEST 2 (14): {0}", contadorCorpNewBest2);
             } else {
-                LOGGER.info("No se inserta CORPNEWBEST 2 (13)");
+                LOGGER.info("No se inserta CORPNEWBEST 2 (14)");
             }
 
             if (corpNewBestCrl3 != null) {
-                contadorCorpNewBest3 = insertarCrl(corpNewBestCrl3, 14, ps);
-                LOGGER.log(Level.INFO, "Registros insertados/actualizados CORPNEWBEST 3 (14): {0}", contadorCorpNewBest3);
+                contadorCorpNewBest3 = insertarCrl(corpNewBestCrl3, 15, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados CORPNEWBEST 3 (15): {0}", contadorCorpNewBest3);
             } else {
-                LOGGER.info("No se inserta CORPNEWBEST 3 (14)");
+                LOGGER.info("No se inserta CORPNEWBEST 3 (15)");
             }
 
             if (firmaSeguraCrl != null) {
-                contadorFirmaSegura = insertarCrl(firmaSeguraCrl, 15, ps);
-                LOGGER.log(Level.INFO, "Registros insertados/actualizados FIRMA SEGURA (15): {0}", contadorFirmaSegura);
+                contadorFirmaSegura = insertarCrl(firmaSeguraCrl, 16, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados FIRMA SEGURA (16): {0}", contadorFirmaSegura);
             } else {
-                LOGGER.info("No se inserta FIRMA SEGURA (15)");
+                LOGGER.info("No se inserta FIRMA SEGURA (16)");
             }
 
             if (lazzateCa1Crl != null) {
-                contadorLazzateCa1 = insertarCrl(lazzateCa1Crl, 16, ps);
-                LOGGER.log(Level.INFO, "Registros insertados/actualizados LAZZATECA1 (16): {0}", contadorLazzateCa1);
+                contadorLazzateCa1 = insertarCrl(lazzateCa1Crl, 17, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados LAZZATECA1 (17): {0}", contadorLazzateCa1);
             } else {
                 LOGGER.info("No se inserta LAZZATECA1 (16)");
             }
 
             if (lazzateCa2Crl != null) {
-                contadorLazzateCa2 = insertarCrl(lazzateCa2Crl, 17, ps);
-                LOGGER.log(Level.INFO, "Registros insertados/actualizados LAZZATECA2 (17): {0}", contadorLazzateCa2);
+                contadorLazzateCa2 = insertarCrl(lazzateCa2Crl, 18, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados LAZZATECA2 (18): {0}", contadorLazzateCa2);
             } else {
                 LOGGER.info("No se inserta LAZZATECA2 (17)");
             }
 
             if (lazzateCaWeGoCrl != null) {
-                contadorLazzateCaWeGo = insertarCrl(lazzateCaWeGoCrl, 18, ps);
-                LOGGER.log(Level.INFO, "Registros insertados/actualizados LAZZATECAWEGO (18): {0}", contadorLazzateCaWeGo);
+                contadorLazzateCaWeGo = insertarCrl(lazzateCaWeGoCrl, 19, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados LAZZATECAWEGO (19): {0}", contadorLazzateCaWeGo);
             } else {
-                LOGGER.info("No se inserta LAZZATECAWEGO (18)");
+                LOGGER.info("No se inserta LAZZATECAWEGO (19)");
+            }
+            if (letmi1Crl != null) {
+                contadorLetmi1 = insertarCrl(letmi1Crl, 20, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados LETMI1 (20): {0}", contadorLetmi1);
+            } else {
+                LOGGER.info("No se inserta LETMI1 (20)");
+            }
+            if (letmi2Crl != null) {
+                contadorLetmi2 = insertarCrl(letmi2Crl, 21, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados LETMI2 (21): {0}", contadorLetmi2);
+            } else {
+                LOGGER.info("No se inserta LETMI2 (21)");
+            }
+            if (appFirmasCrl != null) {
+                contadorAppFirmas = insertarCrl(appFirmasCrl, 22, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados APPFIRMAS (22): {0}", contadorAppFirmas);
+            } else {
+                LOGGER.info("No se inserta APPFIRMAS (22)");
             }
 
             int total = contadorBCE + contadorSD1 + contadorSD2 + contadorSD3
                     + contadorSD4 + contadorSD5 + contadorCJ + contadorANFAC1
                     + contadorANFAC2 + contadorUANATACA1 + contadorUANATACA2
                     + contadorDIGERCIC + contadorDATIL + contadorARGOSDATA
-                    + contadorLAZZATE + contadorALPHATECHNOLOGIES
+                    + contadorLAZZATE + contadorALPHATECHNOLOGIES1 + contadorALPHATECHNOLOGIES2
                     + contadorCorpNewBest1 + contadorCorpNewBest2 + contadorCorpNewBest3
                     + contadorFirmaSegura + contadorLazzateCa1 + contadorLazzateCa2
-                    + contadorLazzateCaWeGo;
+                    + contadorLazzateCaWeGo + contadorLetmi1 + contadorLetmi2 + contadorAppFirmas;
             LOGGER.log(Level.INFO, "Registros insertados/actualizados Total: {0}", total);
 
             LOGGER.info("Finalizado!");

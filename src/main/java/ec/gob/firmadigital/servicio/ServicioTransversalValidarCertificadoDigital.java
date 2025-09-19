@@ -42,8 +42,15 @@ import java.time.temporal.TemporalAccessor;
 import java.util.Date;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
+import jakarta.json.JsonReader;
 import jakarta.validation.constraints.NotNull;
+import jakarta.xml.bind.DatatypeConverter;
+import java.io.StringReader;
+import java.security.MessageDigest;
 import java.util.Base64;
+import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * REST Web Service
@@ -56,8 +63,10 @@ public class ServicioTransversalValidarCertificadoDigital {
     @EJB
     private ServicioToken servicioToken;
 
+    private static final Logger LOGGER = Logger.getLogger(ec.gob.firmadigital.servicio.ServicioTransversalValidarCertificadoDigital.class.getName());
+
     /**
-     * Busca un ApiUrl por URL.
+     * Busca un Validar Certificado Digital.
      *
      * @param jwt
      * @param pkcs12
@@ -66,13 +75,19 @@ public class ServicioTransversalValidarCertificadoDigital {
      * @return json
      */
     public String transversalValidarCertificadoDigital(@NotNull String jwt, @NotNull String pkcs12, @NotNull String password, @NotNull String base64) {
+        DatosUsuario datosUsuario = null;
         Certificado certificado = null;
         String retorno = null;
         boolean expirado = true, revocado = true;
+        String sistemaTransversal = null;
 
         try {
             // Validar JWT y obtener info
             servicioToken.parseToken(jwt);
+
+            // Validar JWT y obtener info
+            Map<String, Object> parametros = servicioToken.parseToken(jwt);
+            sistemaTransversal = (String) parametros.get("sistema");
 
             // Obtener keyStore
             String decodedPassword = new String(Base64.getDecoder().decode(password));
@@ -97,7 +112,7 @@ public class ServicioTransversalValidarCertificadoDigital {
             } else {
                 expirado = false;
             }
-            DatosUsuario datosUsuario = CertEcUtils.getDatosUsuarios(x509Certificate);
+            datosUsuario = CertEcUtils.getDatosUsuarios(x509Certificate);
             certificado = new Certificado(
                     x509Certificate.getSerialNumber().toString(),
                     Util.getCN(x509Certificate),
@@ -140,6 +155,7 @@ public class ServicioTransversalValidarCertificadoDigital {
                 String jsonCertificado = Json.generarJsonCertificadoTransversal(certificado);
                 JsonParser jsonParser = new JsonParser();
                 jsonObject.add("certificado", (JsonArray) jsonParser.parse(jsonCertificado));
+                LOGGER.log(Level.INFO, "Certificado validado {0}, desde el sistema {1}, con sistema operativo {2}", new Object[]{hashMD5(datosUsuario.getCedula()), sistemaTransversal, obtenerSO(base64)});
             } else {
                 jsonObject.addProperty("validarCertificado", false);
                 jsonObject.addProperty("error", retorno);
@@ -148,6 +164,38 @@ public class ServicioTransversalValidarCertificadoDigital {
             JsonArray jsonArray = new JsonArray();
             jsonArray.add(jsonObject);
             return jsonArray.toString();
+        }
+    }
+
+    private String obtenerSO(String base64) {
+        jakarta.json.JsonObject jsonObjectBase64;
+        String toString = new String(Base64.getDecoder().decode(base64));
+        JsonReader jsonReader = jakarta.json.Json.createReader(new StringReader(toString));
+        try {
+            jsonObjectBase64 = jsonReader.readObject();
+            if (jsonReader != null) {
+                jsonReader.close();
+            }
+        } catch (Throwable throwable) {
+            if (jsonReader != null)
+        try {
+                jsonReader.close();
+            } catch (Throwable throwable1) {
+                throwable.addSuppressed(throwable1);
+            }
+            throw throwable;
+        }
+        return jsonObjectBase64.getString("sistemaOperativo");
+    }
+
+    private String hashMD5(String texto) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("MD5");
+            md.update(texto.getBytes("UTF-8"));
+            byte[] digest = md.digest();
+            return DatatypeConverter.printHexBinary(digest).toLowerCase();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
     }
 }
