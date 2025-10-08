@@ -27,7 +27,7 @@ import ec.gob.firmadigital.libreria.sign.SignInfo;
 import ec.gob.firmadigital.libreria.sign.Signer;
 import ec.gob.firmadigital.libreria.certificate.to.DatosUsuario;
 import ec.gob.firmadigital.libreria.exceptions.EntidadCertificadoraNoValidaException;
-import ec.gob.firmadigital.libreria.sign.pdf.PadesSigner;
+import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
 import ec.gob.firmadigital.libreria.utils.Utils;
 import java.io.IOException;
 import com.itextpdf.kernel.pdf.PdfDocument;
@@ -70,7 +70,7 @@ public class ServicioValidacionPdf {
     private static final Logger LOGGER = Logger.getLogger(ServicioValidacionPdf.class.getName());
 
     public String getNombre(byte[] pdf) throws IOException, InvalidFormatException, CertificadoRevocadoException {
-        Signer signer = new PadesSigner();
+        Signer signer = new BasePdfSigner();
         List<SignInfo> singInfos = signer.getSigners(pdf);
         if (!singInfos.isEmpty()) {
             SignInfo firma = singInfos.get(0);
@@ -94,7 +94,7 @@ public class ServicioValidacionPdf {
             throws KeyStoreException, SignatureException, OcspValidationException {
         try {
             byte[] byteDocumento = Base64Util.decode(archivoBase64);
-            Signer signer = new PadesSigner();
+            Signer signer = new BasePdfSigner();
             List<SignInfo> firmas;
             try (InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumento); PdfReader pdfReader = new PdfReader(inputStreamDocumento); PdfDocument pdfDocument = new PdfDocument(pdfReader)) {
                 String mensajeAnalisisDocumento = checkPDF(pdfDocument);

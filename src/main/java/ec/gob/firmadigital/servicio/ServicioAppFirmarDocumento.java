@@ -34,7 +34,7 @@ import ec.gob.firmadigital.libreria.exceptions.RubricaException;
 import ec.gob.firmadigital.libreria.exceptions.SignatureVerificationException;
 import ec.gob.firmadigital.libreria.sign.SignInfo;
 import ec.gob.firmadigital.libreria.sign.Signer;
-import ec.gob.firmadigital.libreria.sign.pdf.PadesSigner;
+import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
 import ec.gob.firmadigital.libreria.utils.Json;
 import ec.gob.firmadigital.libreria.utils.TiempoUtils;
 import ec.gob.firmadigital.servicio.exception.ServicioVersionException;
@@ -178,7 +178,7 @@ public class ServicioAppFirmarDocumento {
         if (byteDocumentoSigned != null) {
             try (InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumentoSigned); PdfReader pdfReader = new PdfReader(inputStreamDocumento);) {
                 //Verificar Documento
-                Signer signer = new PadesSigner();
+                Signer signer = new BasePdfSigner();
                 java.util.List<SignInfo> signInfos;
                 signInfos = signer.getSigners(byteDocumentoSigned);
                 documento = pdfToDocumento(pdfReader, signInfos);

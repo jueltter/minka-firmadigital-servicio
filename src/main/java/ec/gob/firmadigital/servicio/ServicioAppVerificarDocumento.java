@@ -27,7 +27,7 @@ import ec.gob.firmadigital.servicio.token.ServicioToken;
 import ec.gob.firmadigital.libreria.certificate.to.Documento;
 import ec.gob.firmadigital.libreria.sign.SignInfo;
 import ec.gob.firmadigital.libreria.sign.Signer;
-import ec.gob.firmadigital.libreria.sign.pdf.PadesSigner;
+import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
 import ec.gob.firmadigital.libreria.utils.Json;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
@@ -86,7 +86,7 @@ public class ServicioAppVerificarDocumento {
                     throw new XploitException(mensajeAnalisisDocumento);
                 } else {
                     try (InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumento); PdfReader pdfReader = new PdfReader(inputStreamDocumento)) {
-                        Signer signer = new PadesSigner();
+                        Signer signer = new BasePdfSigner();
                         java.util.List<SignInfo> signInfos;
                         signInfos = signer.getSigners(byteDocumento);
                         documento = pdfToDocumento(pdfReader, signInfos);
