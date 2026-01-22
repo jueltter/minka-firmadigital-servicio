@@ -159,6 +159,15 @@ public class ServicioDescargaCrl {
         LOGGER.info("Descargando CRL de APPFIRMAS...");
         X509CRL appFirmasCrl = downloadCrl(ServicioCRL.APP_FIRMAS_CRL);
 
+        LOGGER.info("Descargando CRL de DARKCAM...");
+        X509CRL darkCamRootCrl = downloadCrl(ServicioCRL.DARKCAM_ROOT_CRL);
+        X509CRL darkCamSubCACrl = downloadCrl(ServicioCRL.DARKCAM_SUBCA_CRL);
+        X509CRL darkCamSubCAShortCrl = downloadCrl(ServicioCRL.DARKCAM_SUBCA_SHORT_CRL);
+
+        LOGGER.info("Descargando CRL de PRIMECORELAT 1...");
+        X509CRL primeCoreLatCA1Crl = downloadCrl(ServicioCRL.PRIMECORELAT_CA1_CRL);
+        X509CRL primeCoreLatCA2Crl = downloadCrl(ServicioCRL.PRIMECORELAT_CA2_CRL);
+
         try (Connection conn = ds.getConnection(); PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO crl (serial, fecharevocacion, razonrevocacion, entidadcertificadora) VALUES (?,?,?,?) "
                 + "ON CONFLICT (serial) "
@@ -181,6 +190,11 @@ public class ServicioDescargaCrl {
             int contadorLazzateCa1 = 0, contadorLazzateCa2 = 0, contadorLazzateCaWeGo = 0;
             int contadorLetmi1 = 0, contadorLetmi2 = 0;
             int contadorAppFirmas = 0;
+            int contadorDarkCamRoot = 0;
+            int contadorDarkCamSubCA = 0;
+            int contadorDarkCamSubCAShort = 0;
+            int contadorPrimeCoreLatCA1 = 0;
+            int contadorPrimeCoreLatCA2 = 0;
 
             if (bceCrl != null) {
                 contadorBCE = insertarCrl(bceCrl, 1, ps);
@@ -332,14 +346,14 @@ public class ServicioDescargaCrl {
                 contadorLazzateCa1 = insertarCrl(lazzateCa1Crl, 17, ps);
                 LOGGER.log(Level.INFO, "Registros insertados/actualizados LAZZATECA1 (17): {0}", contadorLazzateCa1);
             } else {
-                LOGGER.info("No se inserta LAZZATECA1 (16)");
+                LOGGER.info("No se inserta LAZZATECA1 (17)");
             }
 
             if (lazzateCa2Crl != null) {
                 contadorLazzateCa2 = insertarCrl(lazzateCa2Crl, 18, ps);
                 LOGGER.log(Level.INFO, "Registros insertados/actualizados LAZZATECA2 (18): {0}", contadorLazzateCa2);
             } else {
-                LOGGER.info("No se inserta LAZZATECA2 (17)");
+                LOGGER.info("No se inserta LAZZATECA2 (18)");
             }
 
             if (lazzateCaWeGoCrl != null) {
@@ -366,6 +380,36 @@ public class ServicioDescargaCrl {
             } else {
                 LOGGER.info("No se inserta APPFIRMAS (22)");
             }
+            if (darkCamRootCrl != null) {
+                contadorDarkCamRoot = insertarCrl(darkCamRootCrl, 23, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados DARKCAM ROOT (23): {0}", contadorDarkCamRoot);
+            } else {
+                LOGGER.info("No se inserta DARKCAM ROOT (23)");
+            }
+            if (darkCamSubCACrl != null) {
+                contadorDarkCamSubCA = insertarCrl(darkCamSubCACrl, 24, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados DARKCAM SUBCA (24): {0}", contadorDarkCamSubCA);
+            } else {
+                LOGGER.info("No se inserta DARKCAM SUBCA (24)");
+            }
+            if (darkCamSubCAShortCrl != null) {
+                contadorDarkCamSubCAShort = insertarCrl(darkCamSubCAShortCrl, 25, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados DARKCAM SUBCA SHORT (25): {0}", contadorDarkCamSubCAShort);
+            } else {
+                LOGGER.info("No se inserta DARKCAM SUBCA SHORT (25)");
+            }
+            if (primeCoreLatCA1Crl != null) {
+                contadorPrimeCoreLatCA1 = insertarCrl(primeCoreLatCA1Crl, 26, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados PRIMECORELAT CA1 (26): {0}", contadorPrimeCoreLatCA1);
+            } else {
+                LOGGER.info("No se inserta PRIMECORELAT CA (26)");
+            }
+            if (primeCoreLatCA2Crl != null) {
+                contadorPrimeCoreLatCA2 = insertarCrl(primeCoreLatCA2Crl, 27, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados PRIMECORELAT CA2 (27): {0}", contadorPrimeCoreLatCA2);
+            } else {
+                LOGGER.info("No se inserta PRIMECORELAT CA2 (27)");
+            }
 
             int total = contadorBCE + contadorSD1 + contadorSD2 + contadorSD3
                     + contadorSD4 + contadorSD5 + contadorCJ + contadorANFAC1
@@ -374,7 +418,9 @@ public class ServicioDescargaCrl {
                     + contadorLAZZATE + contadorALPHATECHNOLOGIES1 + contadorALPHATECHNOLOGIES2
                     + contadorCorpNewBest1 + contadorCorpNewBest2 + contadorCorpNewBest3
                     + contadorFirmaSegura + contadorLazzateCa1 + contadorLazzateCa2
-                    + contadorLazzateCaWeGo + contadorLetmi1 + contadorLetmi2 + contadorAppFirmas;
+                    + contadorLazzateCaWeGo + contadorLetmi1 + contadorLetmi2 + contadorAppFirmas
+                    + contadorDarkCamRoot + contadorDarkCamSubCA + contadorDarkCamSubCAShort
+                    + contadorPrimeCoreLatCA1 + contadorPrimeCoreLatCA2;
             LOGGER.log(Level.INFO, "Registros insertados/actualizados Total: {0}", total);
 
             LOGGER.info("Finalizado!");
