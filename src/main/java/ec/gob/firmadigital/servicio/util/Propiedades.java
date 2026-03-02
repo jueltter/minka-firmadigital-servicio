@@ -33,7 +33,7 @@ import jakarta.json.JsonReader;
 public class Propiedades {
 
     public static Properties propiedades(String version, String llx, String lly, String pagina, String tipoEstampa, String razon, String url, String fechaHora, String base64) throws IOException, HoraServidorException {
-        return getPropiedades(null, llx, lly, pagina, tipoEstampa, razon, url, fechaHora, base64);
+        return getPropiedades(version, llx, lly, pagina, tipoEstampa, razon, url, fechaHora, base64);
     }
 
     public static Properties propiedades(String llx, String lly, String pagina, String tipoEstampa, String razon, String url, String fechaHora, String base64) throws IOException, HoraServidorException {
