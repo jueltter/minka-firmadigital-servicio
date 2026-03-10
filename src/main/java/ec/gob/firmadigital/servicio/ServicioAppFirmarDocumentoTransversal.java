@@ -179,7 +179,7 @@ public class ServicioAppFirmarDocumentoTransversal {
                 String alias = Pkcs12.getAlias(keyStore);
 
                 // Cedula de identidad contenida en el certificado:
-                cedula = X509CertificateUtils.getCedula(keyStore, alias);
+                cedula = X509CertificateUtils.getCedulaRuc(keyStore, alias);
 
                 if ("xml".equalsIgnoreCase(formatoDocumento)) {
                     documentoFirmado = firmador.firmarXML(keyStore, alias, documento, password.toCharArray(), null, url, base64);
