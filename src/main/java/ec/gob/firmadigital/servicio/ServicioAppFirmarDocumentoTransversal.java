@@ -104,7 +104,7 @@ public class ServicioAppFirmarDocumentoTransversal {
     private String base64 = null;
     private String url = null;
 
-    private String cedula;
+    private String cedulaRuc;
 
     public String firmarTransversal(@NotNull String pkcs12, @NotNull String password,
             @NotNull String sistema, @NotNull String operacion, String url,
@@ -141,7 +141,7 @@ public class ServicioAppFirmarDocumentoTransversal {
                     String decodedPassword = new String(Base64.getDecoder().decode(password));
                     documentosFirmados = firmarDocumentos(json, pkcs12, decodedPassword);
                     // Actualizar documentos
-                    actualizarDocumentos(tokenJwt, documentosFirmados, cedula);
+                    actualizarDocumentos(tokenJwt, documentosFirmados, cedulaRuc);
                 }
             } finally {
                 System.out.println("resultado: " + resultado);
@@ -179,7 +179,7 @@ public class ServicioAppFirmarDocumentoTransversal {
                 String alias = Pkcs12.getAlias(keyStore);
 
                 // Cedula de identidad contenida en el certificado:
-                cedula = X509CertificateUtils.getCedulaRuc(keyStore, alias);
+                cedulaRuc = X509CertificateUtils.getCedulaRuc(keyStore, alias);
 
                 if ("xml".equalsIgnoreCase(formatoDocumento)) {
                     documentoFirmado = firmador.firmarXML(keyStore, alias, documento, password.toCharArray(), null, url, base64);
