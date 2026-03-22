@@ -18,7 +18,6 @@ package ec.gob.firmadigital.servicio;
 
 import static ec.gob.firmadigital.libreria.utils.CheckPDF.checkPDF;
 import ec.gob.firmadigital.libreria.exceptions.XploitException;
-import ec.gob.firmadigital.servicio.exception.ServicioVersionException;
 import ec.gob.firmadigital.libreria.exceptions.CertificadoInvalidoException;
 import ec.gob.firmadigital.libreria.exceptions.ConexionException;
 import ec.gob.firmadigital.libreria.exceptions.EntidadCertificadoraNoValidaException;
@@ -29,6 +28,7 @@ import ec.gob.firmadigital.servicio.util.FirmaDigital;
 import ec.gob.firmadigital.servicio.util.JsonProcessor;
 import ec.gob.firmadigital.servicio.util.Pkcs12;
 import ec.gob.firmadigital.servicio.util.Propiedades;
+import ec.gob.firmadigital.servicio.exception.ServicioVersionException;
 import com.itextpdf.kernel.exceptions.BadPasswordException;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
@@ -192,6 +192,7 @@ public class ServicioAppFirmarDocumentoTransversal {
                             throw new XploitException(mensajeAnalisisDocumento);
                         } else {
                             Properties properties = Propiedades.propiedades(versionFirmaEC, llx, lly, pagina, tipoEstampado, razon, null, fechaHora, base64);
+                            properties.setProperty("identificacion", X509CertificateUtils.getCedulaRuc(keyStore, alias));
                             documentoFirmado = firmador.firmarPDF(keyStore, alias, documento, password.toCharArray(), properties, url, base64);
                         }
                     }

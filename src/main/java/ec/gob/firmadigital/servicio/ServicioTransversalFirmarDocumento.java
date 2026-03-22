@@ -19,8 +19,6 @@ package ec.gob.firmadigital.servicio;
 import static ec.gob.firmadigital.libreria.utils.CheckPDF.checkPDF;
 import static ec.gob.firmadigital.libreria.utils.Utils.pdfToDocumento;
 import ec.gob.firmadigital.libreria.exceptions.XploitException;
-import ec.gob.firmadigital.servicio.exception.TokenExpiradoException;
-import ec.gob.firmadigital.servicio.exception.TokenInvalidoException;
 import ec.gob.firmadigital.libreria.exceptions.CertificadoInvalidoException;
 import ec.gob.firmadigital.libreria.exceptions.ConexionException;
 import ec.gob.firmadigital.libreria.exceptions.DocumentoException;
@@ -30,20 +28,23 @@ import ec.gob.firmadigital.libreria.exceptions.RubricaException;
 import ec.gob.firmadigital.libreria.exceptions.SignatureVerificationException;
 import ec.gob.firmadigital.libreria.certificate.CertEcUtils;
 import ec.gob.firmadigital.libreria.certificate.to.DatosUsuario;
-import ec.gob.firmadigital.servicio.util.Pkcs12;
-import ec.gob.firmadigital.servicio.util.FirmaDigital;
-import ec.gob.firmadigital.servicio.util.Propiedades;
 import ec.gob.firmadigital.libreria.certificate.to.Documento;
 import ec.gob.firmadigital.libreria.sign.SignInfo;
 import ec.gob.firmadigital.libreria.sign.Signer;
 import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
 import ec.gob.firmadigital.libreria.utils.Json;
 import ec.gob.firmadigital.libreria.utils.TiempoUtils;
+import ec.gob.firmadigital.libreria.utils.X509CertificateUtils;
+import ec.gob.firmadigital.servicio.exception.ProblemaDocumentoException;
+import ec.gob.firmadigital.servicio.util.Pkcs12;
+import ec.gob.firmadigital.servicio.util.FirmaDigital;
+import ec.gob.firmadigital.servicio.util.Propiedades;
 import ec.gob.firmadigital.servicio.token.ServicioToken;
+import ec.gob.firmadigital.servicio.exception.TokenExpiradoException;
+import ec.gob.firmadigital.servicio.exception.TokenInvalidoException;
 import com.itextpdf.kernel.exceptions.BadPasswordException;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
-import ec.gob.firmadigital.servicio.exception.ProblemaDocumentoException;
 import jakarta.ejb.EJB;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -129,6 +130,7 @@ public class ServicioTransversalFirmarDocumento {
                         throw new XploitException(mensajeAnalisisDocumento);
                     } else {
                         Properties properties = Propiedades.propiedades(llx, lly, pagina, tipoEstampado, razon, null, fechaHora, base64);
+                        properties.setProperty("identificacion", X509CertificateUtils.getCedulaRuc(keyStore, alias));
                         byteDocumentoSigned = firmador.firmarPDF(keyStore, alias, byteDocumento, decodedPassword.toCharArray(), properties, null, base64);
                     }
                 }
