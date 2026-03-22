@@ -115,7 +115,13 @@ public class ServicioTransversalVerificarDocumento {
             if (documento == null) {
                 documento = new Documento(false, false, new ArrayList<>(), retorno);
             } else {
-                LOGGER.log(Level.INFO, "Documento verificado desde el sistema {0}, con sistema operativo {1}, tamano documento (bytes) {2}", new Object[]{sistemaTransversal, obtenerSO(base64), byteDocumento.length});
+                LOGGER.log(Level.INFO,
+                        "Documento verificado desde el sistema {0}, con sistema operativo {1}, documento (SHA-256) {2}",
+                        new Object[]{
+                            sistemaTransversal,
+                            obtenerSO(base64),
+                            ec.gob.firmadigital.libreria.utils.FileUtils.calcularHash(byteDocumento, "SHA-256")
+                        });
             }
             return Json.generarJsonDocumento(documento);
         }

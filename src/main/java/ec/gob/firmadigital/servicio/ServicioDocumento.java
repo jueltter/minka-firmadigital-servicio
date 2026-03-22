@@ -288,18 +288,18 @@ public class ServicioDocumento {
             }
             // Logging eficiente
             LOGGER.log(Level.INFO,
-                    "Documento enviado al sistema {0}, firmado por {1}, sistema operativo {2}, tamaño documento (bytes) {3}",
+                    "Documento enviado al sistema {0}, firmado por {1}, sistema operativo {2}, documento (SHA-256) {3}",
                     new Object[]{
                         nombreSistema,
                         FileUtil.hashMD5(cedulaToken),
                         obtenerSO(base64),
-                        documento.getArchivo().length
+                        ec.gob.firmadigital.libreria.utils.FileUtils.calcularHash(byteDocumento, "SHA-256")
                     });
             servicioLog.info("ServicioDocumento::actualizarDocumentos",
                     "Documento enviado al sistema " + nombreSistema
                     + ", firmado por " + FileUtil.hashMD5(cedulaToken)
                     + ", sistema operativo " + obtenerSO(base64)
-                    + ", tamano documento (bytes) " + documento.getArchivo().length);
+                    + ", documento (SHA-256) " + ec.gob.firmadigital.libreria.utils.FileUtils.calcularHash(byteDocumento, "SHA-256"));
         } catch (SistemaTransversalException | ServicioSistemaTransversalException e) {
             String mensajeError = "No se pudo enviar el documento al sistema " + nombreSistema + "\nCausa: " + e.getLocalizedMessage();
             servicioLog.error("ServicioDocumento::processDocument", mensajeError);

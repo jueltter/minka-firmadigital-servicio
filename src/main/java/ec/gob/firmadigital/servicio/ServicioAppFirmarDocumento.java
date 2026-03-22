@@ -216,10 +216,19 @@ public class ServicioAppFirmarDocumento {
         String json = Json.generarJsonDocumentoFirmado(byteDocumentoSigned, documento);
         if (documento.getError() == null) {
             String nombreSistema = "FirmaECMobile";
-            LOGGER.log(Level.INFO, "Documento enviado al sistema {0}, firmado por {1}, sistema operativo {2}, tamano documento (bytes) {3}", new Object[]{nombreSistema, hashMD5(datosUsuario.getCedula()), obtenerSO(base64), byteDocumentoSigned.length});
-            this.servicioLog.info("ServicioAppFirmarDocumento::firmarDocumento", "Documento enviado al sistema " + nombreSistema + ", firmado por "
-                    + hashMD5(datosUsuario.getCedula()) + ", sistema operativo "
-                    + obtenerSO(base64) + ", tamano documento (bytes) " + byteDocumentoSigned.length);
+            LOGGER.log(Level.INFO,
+                    "Documento enviado al sistema {0}, firmado por {1}, sistema operativo {2}, documento (SHA-256) {3}",
+                    new Object[]{
+                        nombreSistema, 
+                        hashMD5(datosUsuario.getCedula()), 
+                        obtenerSO(base64), 
+                        ec.gob.firmadigital.libreria.utils.FileUtils.calcularHash(byteDocumento, "SHA-256")
+                    });
+            this.servicioLog.info("ServicioAppFirmarDocumento::firmarDocumento",
+                    "Documento enviado al sistema " + nombreSistema
+                    + ", firmado por " + hashMD5(datosUsuario.getCedula())
+                    + ", sistema operativo " + obtenerSO(base64)
+                    + ", documento (SHA-256) " + ec.gob.firmadigital.libreria.utils.FileUtils.calcularHash(byteDocumento, "SHA-256"));
         }
         return json;
     }
