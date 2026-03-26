@@ -116,6 +116,8 @@ public class FirmaDigital {
             }
         } catch (com.itextpdf.io.exceptions.IOException | IOException ioe) {
             throw new DocumentoException("El archivo no es PDF");
+        } catch (com.itextpdf.kernel.exceptions.BadPasswordException dpe) {
+            throw new DocumentoException("Documento protegido con contraseña");
         } catch (SignatureVerificationException sve) {
             throw new SignatureVerificationException(x509CertificateUtils.getError());
         } catch (CertificadoInvalidoException cie) {

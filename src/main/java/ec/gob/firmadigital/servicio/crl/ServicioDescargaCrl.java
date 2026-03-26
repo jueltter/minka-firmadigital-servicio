@@ -78,95 +78,70 @@ public class ServicioDescargaCrl {
     public void importarCrls() {
         LOGGER.info("Iniciando el proceso de descarga de CRL");
 
-        LOGGER.info("Descargando CRL de BCE...");
-        X509CRL bceCrl = downloadCrl(ServicioCRL.BCE_CRL);
+        LOGGER.info("Descargando CRL de ALPHATECHNOLOGIES...");
+        X509CRL alphaTechnologiesCrl1 = downloadCrl(ServicioCRL.ALPHATECHNOLOGIES_CA1_CRL);
+        X509CRL alphaTechnologiesCrl2 = downloadCrl(ServicioCRL.ALPHATECHNOLOGIES_CA2_CRL);
 
-        LOGGER.info("Descargando CRL de Security Data 1...");
-        X509CRL sdCrl1 = downloadCrl(ServicioCRL.SD_CRL1);
-
-        LOGGER.info("Descargando CRL de Security Data 2...");
-        X509CRL sdCrl2 = downloadCrl(ServicioCRL.SD_CRL2);
-
-        LOGGER.info("Descargando CRL de Security Data 3...");
-        X509CRL sdCrl3 = downloadCrl(ServicioCRL.SD_CRL3);
-
-        LOGGER.info("Descargando CRL de Security Data 4...");
-        X509CRL sdCrl4 = downloadCrl(ServicioCRL.SD_CRL4);
-
-        LOGGER.info("Descargando CRL de Security Data 5...");
-        X509CRL sdCrl5 = downloadCrl(ServicioCRL.SD_CRL5);
-
-        LOGGER.info("Descargando CRL de CJ...");
-        X509CRL cjCrl = downloadCrl(ServicioCRL.CJ_CRL);
-
-        LOGGER.info("Descargando CRL de ANFAC1...");
+        LOGGER.info("Descargando CRL de ANFAC...");
         X509CRL anfAcCrl1 = downloadCrl(ServicioCRL.ANFAC_CRL1);
-
-        LOGGER.info("Descargando CRL de ANFAC2...");
         X509CRL anfAcCrl2 = downloadCrl(ServicioCRL.ANFAC_CRL2);
 
-        LOGGER.info("Descargando CRL de DIGERCIC...");
-        X509CRL digercicCrl = downloadCrl(ServicioCRL.DIGERCIC_CRL);
-
-        LOGGER.info("Descargando CRL de UANATACA1...");
-        X509CRL uanatacaCrl1 = downloadCrl(ServicioCRL.UANATACA_CRL1);
-
-        LOGGER.info("Descargando CRL de UANATACA2...");
-        X509CRL uanatacaCrl2 = downloadCrl(ServicioCRL.UANATACA_CRL2);
-
-        LOGGER.info("Descargando CRL de DATIL...");
-        X509CRL datilCrl = downloadCrl(ServicioCRL.DATIL_CRL);
+        LOGGER.info("Descargando CRL de APPFIRMAS...");
+        X509CRL appFirmasCrl1 = downloadCrl(ServicioCRL.APP_FIRMAS_CRL1);
+        X509CRL appFirmasCrl2 = downloadCrl(ServicioCRL.APP_FIRMAS_CRL2);
 
         LOGGER.info("Descargando CRL de ARGOSDATA...");
         X509CRL argosDataCrl = downloadCrl(ServicioCRL.ARGOSDATA_CRL);
 
-        LOGGER.info("Descargando CRL de LAZZATE...");
-        X509CRL lazzateCrl = downloadCrl(ServicioCRL.LAZZATE_CRL);
+        LOGGER.info("Descargando CRL de BCE...");
+        X509CRL bceCrl = downloadCrl(ServicioCRL.BCE_CRL);
 
-        LOGGER.info("Descargando CRL de ALPHATECHNOLOGIES1...");
-        X509CRL alphaTechnologiesCrl1 = downloadCrl(ServicioCRL.ALPHATECHNOLOGIES_CA1_CRL);
+        LOGGER.info("Descargando CRL de CJ...");
+        X509CRL cjCrl = downloadCrl(ServicioCRL.CJ_CRL);
 
-        LOGGER.info("Descargando CRL de ALPHATECHNOLOGIES2...");
-        X509CRL alphaTechnologiesCrl2 = downloadCrl(ServicioCRL.ALPHATECHNOLOGIES_CA2_CRL);
-
-        LOGGER.info("Descargando CRL de CORPNEWBEST 1...");
+        LOGGER.info("Descargando CRL de CORPNEWBEST...");
         X509CRL corpNewBestCrl1 = downloadCrl(ServicioCRL.CORPNEWBEST_CRL1);
-
-        LOGGER.info("Descargando CRL de CORPNEWBEST 2...");
         X509CRL corpNewBestCrl2 = downloadCrl(ServicioCRL.CORPNEWBEST_CRL2);
-
-        LOGGER.info("Descargando CRL de CORPNEWBEST 3...");
         X509CRL corpNewBestCrl3 = downloadCrl(ServicioCRL.CORPNEWBEST_CRL3);
-
-        LOGGER.info("Descargando CRL de FIRMA SEGURA...");
-        X509CRL firmaSeguraCrl = downloadCrl(ServicioCRL.FIRMASEGURA_CRL);
-
-        LOGGER.info("Descargando CRL de LAZZATECA1...");
-        X509CRL lazzateCa1Crl = downloadCrl(ServicioCRL.LAZZATECA1_CRL);
-
-        LOGGER.info("Descargando CRL de LAZZATECA2...");
-        X509CRL lazzateCa2Crl = downloadCrl(ServicioCRL.LAZZATECA2_CRL);
-
-        LOGGER.info("Descargando CRL de LAZZATEWEGO...");
-        X509CRL lazzateCaWeGoCrl = downloadCrl(ServicioCRL.LAZZATE_WE_GO_CRL);
-
-        LOGGER.info("Descargando CRL de LETMI1...");
-        X509CRL letmi1Crl = downloadCrl(ServicioCRL.LETMI1_CRL);
-
-        LOGGER.info("Descargando CRL de LETMI2...");
-        X509CRL letmi2Crl = downloadCrl(ServicioCRL.LETMI2_CRL);
-
-        LOGGER.info("Descargando CRL de APPFIRMAS...");
-        X509CRL appFirmasCrl = downloadCrl(ServicioCRL.APP_FIRMAS_CRL);
 
         LOGGER.info("Descargando CRL de DARKCAM...");
         X509CRL darkCamRootCrl = downloadCrl(ServicioCRL.DARKCAM_ROOT_CRL);
         X509CRL darkCamSubCACrl = downloadCrl(ServicioCRL.DARKCAM_SUBCA_CRL);
         X509CRL darkCamSubCAShortCrl = downloadCrl(ServicioCRL.DARKCAM_SUBCA_SHORT_CRL);
 
-        LOGGER.info("Descargando CRL de PRIMECORELAT 1...");
-        X509CRL primeCoreLatCA1Crl = downloadCrl(ServicioCRL.PRIMECORELAT_CA1_CRL);
-        X509CRL primeCoreLatCA2Crl = downloadCrl(ServicioCRL.PRIMECORELAT_CA2_CRL);
+        LOGGER.info("Descargando CRL de DATIL...");
+        X509CRL datilCrl = downloadCrl(ServicioCRL.DATIL_CRL);
+
+        LOGGER.info("Descargando CRL de DIGERCIC...");
+        X509CRL digercicCrl = downloadCrl(ServicioCRL.DIGERCIC_CRL);
+
+        LOGGER.info("Descargando CRL de FIRMA SEGURA...");
+        X509CRL firmaSeguraCrl = downloadCrl(ServicioCRL.FIRMASEGURA_CRL);
+
+        LOGGER.info("Descargando CRL de LAZZATE...");
+        X509CRL lazzateCrl = downloadCrl(ServicioCRL.LAZZATE_CRL);
+        X509CRL lazzateCa1Crl = downloadCrl(ServicioCRL.LAZZATECA1_CRL);
+        X509CRL lazzateCa2Crl = downloadCrl(ServicioCRL.LAZZATECA2_CRL);
+        X509CRL lazzateCaWeGoCrl = downloadCrl(ServicioCRL.LAZZATE_WE_GO_CRL);
+
+        LOGGER.info("Descargando CRL de LETMI...");
+        X509CRL letmi1Crl = downloadCrl(ServicioCRL.LETMI1_CRL);
+        X509CRL letmi2Crl = downloadCrl(ServicioCRL.LETMI2_CRL);
+
+        LOGGER.info("Descargando CRL de PRIMECORELAT...");
+        X509CRL primeCoreLatCACrl1 = downloadCrl(ServicioCRL.PRIMECORELAT_CA1_CRL);
+        X509CRL primeCoreLatCACrl2 = downloadCrl(ServicioCRL.PRIMECORELAT_CA2_CRL);
+
+        LOGGER.info("Descargando CRL de Security Data...");
+        X509CRL sdCrl1 = downloadCrl(ServicioCRL.SD_CRL1);
+        X509CRL sdCrl2 = downloadCrl(ServicioCRL.SD_CRL2);
+        X509CRL sdCrl3 = downloadCrl(ServicioCRL.SD_CRL3);
+        X509CRL sdCrl4 = downloadCrl(ServicioCRL.SD_CRL4);
+        X509CRL sdCrl5 = downloadCrl(ServicioCRL.SD_CRL5);
+
+        LOGGER.info("Descargando CRL de UANATACA...");
+        X509CRL uanatacaCrl1 = downloadCrl(ServicioCRL.UANATACA_CRL1);
+        X509CRL uanatacaCrl2 = downloadCrl(ServicioCRL.UANATACA_CRL2);
 
         try (Connection conn = ds.getConnection(); PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO crl (serial, fecharevocacion, razonrevocacion, entidadcertificadora) VALUES (?,?,?,?) "
@@ -175,26 +150,23 @@ public class ServicioDescargaCrl {
 
             LOGGER.info("Iniciando actualizacion de CRLs...");
 
-            int contadorBCE = 0;
-            int contadorSD1 = 0, contadorSD2 = 0, contadorSD3 = 0, contadorSD4 = 0, contadorSD5 = 0;
-            int contadorCJ = 0;
-            int contadorANFAC1 = 0, contadorANFAC2 = 0;
-            int contadorDIGERCIC = 0;
-            int contadorUANATACA1 = 0, contadorUANATACA2 = 0;
-            int contadorDATIL = 0;
-            int contadorARGOSDATA = 0;
-            int contadorLAZZATE = 0;
             int contadorALPHATECHNOLOGIES1 = 0, contadorALPHATECHNOLOGIES2 = 0;
+            int contadorANFAC1 = 0, contadorANFAC2 = 0;
+            int contadorAppFirmas1 = 0, contadorAppFirmas2 = 0;
+            int contadorARGOSDATA = 0;
+            int contadorBCE = 0;
+            int contadorCJ = 0;
             int contadorCorpNewBest1 = 0, contadorCorpNewBest2 = 0, contadorCorpNewBest3 = 0;
+            int contadorDarkCamRoot = 0, contadorDarkCamSubCA = 0, contadorDarkCamSubCAShort = 0;
+            int contadorDATIL = 0;
+            int contadorDIGERCIC = 0;
             int contadorFirmaSegura = 0;
-            int contadorLazzateCa1 = 0, contadorLazzateCa2 = 0, contadorLazzateCaWeGo = 0;
+            int contadorLAZZATE = 0, contadorLazzateCa1 = 0, contadorLazzateCa2 = 0, contadorLazzateCaWeGo = 0;
             int contadorLetmi1 = 0, contadorLetmi2 = 0;
-            int contadorAppFirmas = 0;
-            int contadorDarkCamRoot = 0;
-            int contadorDarkCamSubCA = 0;
-            int contadorDarkCamSubCAShort = 0;
             int contadorPrimeCoreLatCA1 = 0;
             int contadorPrimeCoreLatCA2 = 0;
+            int contadorSD1 = 0, contadorSD2 = 0, contadorSD3 = 0, contadorSD4 = 0, contadorSD5 = 0;
+            int contadorUANATACA1 = 0, contadorUANATACA2 = 0;
 
             if (bceCrl != null) {
                 contadorBCE = insertarCrl(bceCrl, 1, ps);
@@ -374,9 +346,15 @@ public class ServicioDescargaCrl {
             } else {
                 LOGGER.info("No se inserta LETMI2 (21)");
             }
-            if (appFirmasCrl != null) {
-                contadorAppFirmas = insertarCrl(appFirmasCrl, 22, ps);
-                LOGGER.log(Level.INFO, "Registros insertados/actualizados APPFIRMAS (22): {0}", contadorAppFirmas);
+            if (appFirmasCrl1 != null) {
+                contadorAppFirmas1 = insertarCrl(appFirmasCrl1, 22, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados APPFIRMAS (22): {0}", contadorAppFirmas1);
+            } else {
+                LOGGER.info("No se inserta APPFIRMAS (22)");
+            }
+            if (appFirmasCrl2 != null) {
+                contadorAppFirmas2 = insertarCrl(appFirmasCrl2, 22, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados APPFIRMAS (22): {0}", contadorAppFirmas2);
             } else {
                 LOGGER.info("No se inserta APPFIRMAS (22)");
             }
@@ -398,29 +376,36 @@ public class ServicioDescargaCrl {
             } else {
                 LOGGER.info("No se inserta DARKCAM SUBCA SHORT (25)");
             }
-            if (primeCoreLatCA1Crl != null) {
-                contadorPrimeCoreLatCA1 = insertarCrl(primeCoreLatCA1Crl, 26, ps);
-                LOGGER.log(Level.INFO, "Registros insertados/actualizados PRIMECORELAT CA1 (26): {0}", contadorPrimeCoreLatCA1);
+            if (primeCoreLatCACrl1 != null) {
+                contadorPrimeCoreLatCA1 = insertarCrl(primeCoreLatCACrl1, 26, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados PRIMECORELAT CA1: {0}", contadorPrimeCoreLatCA1);
             } else {
-                LOGGER.info("No se inserta PRIMECORELAT CA (26)");
+                LOGGER.info("No se inserta PRIMECORELAT CA");
             }
-            if (primeCoreLatCA2Crl != null) {
-                contadorPrimeCoreLatCA2 = insertarCrl(primeCoreLatCA2Crl, 27, ps);
-                LOGGER.log(Level.INFO, "Registros insertados/actualizados PRIMECORELAT CA2 (27): {0}", contadorPrimeCoreLatCA2);
+            if (primeCoreLatCACrl2 != null) {
+                contadorPrimeCoreLatCA2 = insertarCrl(primeCoreLatCACrl2, 27, ps);
+                LOGGER.log(Level.INFO, "Registros insertados/actualizados PRIMECORELAT CA2: {0}", contadorPrimeCoreLatCA2);
             } else {
-                LOGGER.info("No se inserta PRIMECORELAT CA2 (27)");
+                LOGGER.info("No se inserta PRIMECORELAT CA2");
             }
 
-            int total = contadorBCE + contadorSD1 + contadorSD2 + contadorSD3
-                    + contadorSD4 + contadorSD5 + contadorCJ + contadorANFAC1
-                    + contadorANFAC2 + contadorUANATACA1 + contadorUANATACA2
-                    + contadorDIGERCIC + contadorDATIL + contadorARGOSDATA
-                    + contadorLAZZATE + contadorALPHATECHNOLOGIES1 + contadorALPHATECHNOLOGIES2
+            int total = contadorALPHATECHNOLOGIES1 + contadorALPHATECHNOLOGIES2
+                    + contadorANFAC1 + contadorANFAC2
+                    + contadorAppFirmas1 + contadorAppFirmas2
+                    + contadorARGOSDATA
+                    + contadorBCE
+                    + contadorCJ
                     + contadorCorpNewBest1 + contadorCorpNewBest2 + contadorCorpNewBest3
-                    + contadorFirmaSegura + contadorLazzateCa1 + contadorLazzateCa2
-                    + contadorLazzateCaWeGo + contadorLetmi1 + contadorLetmi2 + contadorAppFirmas
                     + contadorDarkCamRoot + contadorDarkCamSubCA + contadorDarkCamSubCAShort
-                    + contadorPrimeCoreLatCA1 + contadorPrimeCoreLatCA2;
+                    + contadorDATIL
+                    + contadorDIGERCIC
+                    + contadorFirmaSegura
+                    + contadorLAZZATE + contadorLazzateCa1 + contadorLazzateCa2 + contadorLazzateCaWeGo
+                    + contadorLetmi1 + contadorLetmi2
+                    + contadorPrimeCoreLatCA1 + contadorPrimeCoreLatCA2
+                    + contadorSD1 + contadorSD2 + contadorSD3 + contadorSD4 + contadorSD5
+                    + contadorUANATACA1 + contadorUANATACA2;
+
             LOGGER.log(Level.INFO, "Registros insertados/actualizados Total: {0}", total);
 
             LOGGER.info("Finalizado!");
