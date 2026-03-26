@@ -192,7 +192,6 @@ public class ServicioAppFirmarDocumentoTransversal {
                             throw new XploitException(mensajeAnalisisDocumento);
                         } else {
                             Properties properties = Propiedades.propiedades(versionFirmaEC, llx, lly, pagina, tipoEstampado, razon, null, fechaHora, base64);
-                            properties.setProperty("identificacion", X509CertificateUtils.getCedulaRuc(keyStore, alias));
                             documentoFirmado = firmador.firmarPDF(keyStore, alias, documento, password.toCharArray(), properties, url, base64);
                         }
                     }

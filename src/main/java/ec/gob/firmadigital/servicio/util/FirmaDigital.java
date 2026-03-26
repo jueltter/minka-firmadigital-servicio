@@ -104,6 +104,7 @@ public class FirmaDigital {
                     PrivateKeySigner signer = new PrivateKeySigner(key, DigestAlgorithm.forName(HASH_ALGORITHM));
                     // Crear un PdfSigner para firmar el documento
                     PadesEnhancedSigner pdfSigner = new PadesEnhancedSigner(signer);
+                    properties.setProperty("identificacion", X509CertificateUtils.getCedulaRuc(keyStore, alias));
                     // Firmar el documento
                     signed = pdfSigner.sign(is, key, certChain, properties);
                 }

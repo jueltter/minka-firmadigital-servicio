@@ -34,7 +34,6 @@ import ec.gob.firmadigital.libreria.sign.Signer;
 import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
 import ec.gob.firmadigital.libreria.utils.Json;
 import ec.gob.firmadigital.libreria.utils.TiempoUtils;
-import ec.gob.firmadigital.libreria.utils.X509CertificateUtils;
 import ec.gob.firmadigital.servicio.exception.ProblemaDocumentoException;
 import ec.gob.firmadigital.servicio.util.Pkcs12;
 import ec.gob.firmadigital.servicio.util.FirmaDigital;
@@ -128,7 +127,6 @@ public class ServicioAppFirmarDocumento {
                             throw new XploitException(mensajeAnalisisDocumento);
                         } else {
                             Properties properties = Propiedades.propiedades(versionFirmaEC, llx, lly, pagina, tipoEstampado, razon, null, fechaHora, base64);
-                            properties.setProperty("identificacion", X509CertificateUtils.getCedulaRuc(keyStore, alias));
                             byteDocumentoSigned = firmador.firmarPDF(keyStore, alias, byteDocumento, decodedPassword.toCharArray(), properties, null, base64);
                         }
                     }
