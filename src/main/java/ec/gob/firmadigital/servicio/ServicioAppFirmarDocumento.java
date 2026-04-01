@@ -45,6 +45,7 @@ import ec.gob.firmadigital.servicio.exception.TokenInvalidoException;
 import com.itextpdf.kernel.exceptions.BadPasswordException;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
+import ec.gob.firmadigital.servicio.exception.ServicioValidarCertificadoDigitalException;
 import jakarta.ejb.EJB;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -144,6 +145,8 @@ public class ServicioAppFirmarDocumento {
         } catch (TokenExpiradoException ex) {
             retorno = "JWT expirado";
             return retorno;
+        } catch (ServicioValidarCertificadoDigitalException ex) {
+            retorno = ex.getMessage();
         } catch (BadPasswordException bpe) {
             retorno = "Documento protegido con contraseña";
             throw bpe;
@@ -217,9 +220,9 @@ public class ServicioAppFirmarDocumento {
             LOGGER.log(Level.INFO,
                     "Documento enviado al sistema {0}, firmado por {1}, sistema operativo {2}, documento (SHA-256) {3}",
                     new Object[]{
-                        nombreSistema, 
-                        hashMD5(datosUsuario.getCedula()), 
-                        obtenerSO(base64), 
+                        nombreSistema,
+                        hashMD5(datosUsuario.getCedula()),
+                        obtenerSO(base64),
                         ec.gob.firmadigital.libreria.utils.FileUtils.calcularHash(byteDocumento, "SHA-256")
                     });
             this.servicioLog.info("ServicioAppFirmarDocumento::firmarDocumento",

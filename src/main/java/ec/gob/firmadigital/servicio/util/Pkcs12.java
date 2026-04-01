@@ -20,6 +20,7 @@ import ec.gob.firmadigital.libreria.keystore.Alias;
 import ec.gob.firmadigital.libreria.keystore.FileKeyStoreProvider;
 import ec.gob.firmadigital.libreria.keystore.KeyStoreProvider;
 import ec.gob.firmadigital.libreria.keystore.KeyStoreUtilities;
+import ec.gob.firmadigital.servicio.exception.ServicioValidarCertificadoDigitalException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -47,8 +48,15 @@ public class Pkcs12 {
         return ksp.getKeystore(password.toCharArray());
     }
 
-    public static String getAlias(KeyStore keyStore) {
+    public static String getAlias(KeyStore keyStore) throws ServicioValidarCertificadoDigitalException {
+        String aliasString = null;
         List<Alias> signingAliases = KeyStoreUtilities.getSigningAliases(keyStore);
-        return signingAliases.get(0).getAlias();
+        if (signingAliases.isEmpty()) {
+            throw new ServicioValidarCertificadoDigitalException("No se encuentran certificados para firmar\nPuede estar expirado, revocado o no reconocido");
+        }
+        if (signingAliases.size() >= 1) {
+            aliasString = signingAliases.get(0).getAlias();
+        }
+        return aliasString;
     }
 }

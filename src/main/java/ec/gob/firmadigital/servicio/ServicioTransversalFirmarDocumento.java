@@ -44,6 +44,7 @@ import ec.gob.firmadigital.servicio.exception.TokenInvalidoException;
 import com.itextpdf.kernel.exceptions.BadPasswordException;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
+import ec.gob.firmadigital.servicio.exception.ServicioValidarCertificadoDigitalException;
 import jakarta.ejb.EJB;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -97,8 +98,8 @@ public class ServicioTransversalFirmarDocumento {
             @NotNull String documentoBase64, String formatoDocumento,
             String llx, String lly, String pagina, String tipoEstampado, String razon, @NotNull String base64) throws ProblemaDocumentoException {
 
-        String sistemaTransversal;
-        DatosUsuario datosUsuario;
+        String sistemaTransversal = null;
+        DatosUsuario datosUsuario = null;
         Documento documento = null;
         String retorno = null;
         byte[] byteDocumentoSigned = null;
@@ -143,6 +144,8 @@ public class ServicioTransversalFirmarDocumento {
         } catch (TokenExpiradoException ex) {
             retorno = "JWT expirado";
             return retorno;
+        } catch (ServicioValidarCertificadoDigitalException ex) {
+            retorno = ex.getMessage();
         } catch (BadPasswordException bpe) {
             retorno = "Documento protegido con contraseña";
             throw bpe;
@@ -212,7 +215,8 @@ public class ServicioTransversalFirmarDocumento {
             documento = new Documento(false, false, new ArrayList<>(), retorno);
         }
         String json = Json.generarJsonDocumentoFirmadoTransversal(byteDocumentoSigned, documento);
-        if (documento.getError() == null) {
+
+        if (documento != null && documento.getError() == null) {
             String nombreSistema = sistemaTransversal;
             LOGGER.log(Level.INFO,
                     "Documento enviado al sistema {0}, firmado por {1}, sistema operativo {2}, documento (SHA-256) {3}",

@@ -21,10 +21,8 @@ import ec.gob.firmadigital.libreria.certificate.to.Certificado;
 import ec.gob.firmadigital.libreria.certificate.to.DatosUsuario;
 import ec.gob.firmadigital.libreria.core.Util;
 import ec.gob.firmadigital.libreria.exceptions.CertificadoInvalidoException;
-import ec.gob.firmadigital.libreria.keystore.Alias;
 import ec.gob.firmadigital.libreria.keystore.FileKeyStoreProvider;
 import ec.gob.firmadigital.libreria.keystore.KeyStoreProvider;
-import ec.gob.firmadigital.libreria.keystore.KeyStoreUtilities;
 import ec.gob.firmadigital.libreria.utils.TiempoUtils;
 import ec.gob.firmadigital.libreria.utils.Utils;
 import ec.gob.firmadigital.libreria.utils.UtilsCrlOcsp;
@@ -36,6 +34,8 @@ import ec.gob.firmadigital.servicio.exception.TokenInvalidoException;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import ec.gob.firmadigital.servicio.exception.ServicioValidarCertificadoDigitalException;
+import ec.gob.firmadigital.servicio.util.Pkcs12;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -47,7 +47,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAccessor;
 import java.util.Base64;
 import java.util.Date;
-import java.util.List;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.json.JsonReader;
@@ -100,8 +99,7 @@ public class ServicioAppValidarCertificadoDigital {
                     KeyStoreProvider ksp = new FileKeyStoreProvider(inputStreamPkcs12);
                     String decodedPassword = new String(Base64.getDecoder().decode(password));
                     KeyStore keyStore = ksp.getKeystore(decodedPassword.toCharArray());
-                    List<Alias> signingAliases = KeyStoreUtilities.getSigningAliases(keyStore);
-                    String alias = signingAliases.get(0).getAlias();
+                    String alias = Pkcs12.getAlias(keyStore);
 
                     X509Certificate x509Certificate = (X509Certificate) keyStore.getCertificate(alias);
                     DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
@@ -143,6 +141,8 @@ public class ServicioAppValidarCertificadoDigital {
         } catch (TokenExpiradoException ex) {
             retorno = "JWT expirado";
             return retorno;
+        } catch (ServicioValidarCertificadoDigitalException ex) {
+            retorno = ex.getMessage();
         } catch (KeyStoreException kse) {
             if (kse.getCause().toString().contains("Invalid keystore format")) {
                 retorno = "Certificado digital es inválido.";
