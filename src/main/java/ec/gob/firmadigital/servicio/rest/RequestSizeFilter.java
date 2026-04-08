@@ -69,7 +69,7 @@ public class RequestSizeFilter implements ContainerRequestFilter {
         if (requestContext.getMethod().equals("POST")
                 && contentLength > (maxRequestSize * 1024)) {//KB to BYTE
             requestContext.abortWith(Response.status(Response.Status.REQUEST_ENTITY_TOO_LARGE)
-                    .entity("La solicitud no puede exceder los " + maxRequestSize / 1024 + " MB")//KB to MB
+                    .entity("La solicitud no puede exceder los " + maxRequestSize / 1024 + " MB - servicio")//KB to MB
                     .build());
         }
     }
