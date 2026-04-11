@@ -18,13 +18,17 @@ package ec.gob.firmadigital.servicio.crl;
 import ec.gob.firmadigital.libreria.certificate.CertEcUtils;
 import ec.gob.firmadigital.libreria.ocsp.ValidadorOCSP;
 import ec.gob.firmadigital.libreria.utils.HttpClient;
-import com.google.gson.JsonObject;
 
+import com.google.gson.JsonObject;
+import java.math.BigInteger;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.net.InetAddress;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.net.UnknownHostException;
 import java.security.cert.CRLException;
 import java.security.cert.CertificateException;
@@ -33,14 +37,13 @@ import java.security.cert.X509CRL;
 import java.security.cert.X509CRLEntry;
 import java.security.cert.X509Certificate;
 import java.util.Base64;
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
+import java.sql.SQLException;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
@@ -50,7 +53,6 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
 import jakarta.ejb.EJB;
@@ -59,18 +61,17 @@ import jakarta.ejb.Lock;
 import jakarta.ejb.LockType;
 import jakarta.ejb.Singleton;
 import jakarta.ejb.Startup;
-import javax.sql.DataSource;
 
 /**
  * Servicio proxy para validar revocacion de certificados via CRL/OCSP.
  *
  * Este servicio permite a clientes que no tienen acceso directo a los
  * servidores de las CAs (por restricciones de firewall) validar si un
- * certificado esta revocado. El proxy descarga el CRL desde los servidores
- * del gobierno y cachea los resultados en base de datos.
+ * certificado esta revocado. El proxy descarga el CRL desde los servidores del
+ * gobierno y cachea los resultados en base de datos.
  *
- * Soporta CRLs particionados: cada certificado puede apuntar a una URL
- * de CRL diferente, y el proxy descarga solo el CRL necesario.
+ * Soporta CRLs particionados: cada certificado puede apuntar a una URL de CRL
+ * diferente, y el proxy descarga solo el CRL necesario.
  *
  * @author FirmaEC
  */
@@ -88,8 +89,8 @@ public class ServicioProxyCrl {
     private static final Logger LOGGER = Logger.getLogger(ServicioProxyCrl.class.getName());
 
     /**
-     * Propiedad de sistema con los dominios permitidos para descargar CRLs.
-     * Se configura en standalone.xml de WildFly.
+     * Propiedad de sistema con los dominios permitidos para descargar CRLs. Se
+     * configura en standalone.xml de WildFly.
      */
     private static final String DOMINIOS_PERMITIDOS_PROPERTY = "crl.dominios.permitidos";
 
@@ -113,15 +114,16 @@ public class ServicioProxyCrl {
     /**
      * Metodo principal: verifica si un certificado esta revocado.
      *
-     * Waterfall de validacion:
-     * 1. OCSP (si ocspUrl y certBase64 disponibles) - rapido, tiempo real
-     * 2. CRL proxy (si crlUrl disponible) - descarga CRL, cache en BD
-     * 3. Fallback: tabla crl legacy (alimentada por batch cada 5 min)
+     * Waterfall de validacion: 1. OCSP (si ocspUrl y certBase64 disponibles) -
+     * rapido, tiempo real 2. CRL proxy (si crlUrl disponible) - descarga CRL,
+     * cache en BD 3. Fallback: tabla crl legacy (alimentada por batch cada 5
+     * min)
      *
      * @param crlUrl URL del CRL Distribution Point del certificado
      * @param ocspUrl URL del OCSP Responder del certificado
      * @param serialStr Serial number del certificado
-     * @param certBase64 Certificado X.509 codificado en Base64 (necesario para OCSP)
+     * @param certBase64 Certificado X.509 codificado en Base64 (necesario para
+     * OCSP)
      * @return JSON con resultado de la validacion
      */
     public String verificarRevocacion(String crlUrl, String ocspUrl, String serialStr, String certBase64) {
@@ -216,7 +218,7 @@ public class ServicioProxyCrl {
             }
 
             // Consultar OCSP
-            LOGGER.log(Level.INFO, "Consultando OCSP en {0}", ocspUrl);
+//            LOGGER.log(Level.INFO, "Consultando OCSP en {0}", ocspUrl);
             String resultado = ValidadorOCSP.ValidarOCSP(cert, rootCert, ocspUrl);
 
             if (resultado == null || resultado.equals("unknownStatus")) {
@@ -235,8 +237,8 @@ public class ServicioProxyCrl {
     }
 
     /**
-     * Consulta el cache proxy en BD. Si el CRL no esta cacheado o expiro,
-     * lo descarga y almacena.
+     * Consulta el cache proxy en BD. Si el CRL no esta cacheado o expiro, lo
+     * descarga y almacena.
      */
     private String consultarCrlProxy(String crlUrl, BigInteger serial) throws Exception {
         // Verificar si tenemos metadata vigente para este CRL
@@ -267,8 +269,8 @@ public class ServicioProxyCrl {
     }
 
     /**
-     * Descarga un CRL, lo parsea y almacena las entradas en crl_proxy.
-     * Usa lock por URL para evitar descargas concurrentes del mismo CRL.
+     * Descarga un CRL, lo parsea y almacena las entradas en crl_proxy. Usa lock
+     * por URL para evitar descargas concurrentes del mismo CRL.
      */
     private void descargarYAlmacenarCrl(String crlUrl) throws Exception {
         ReentrantLock lock = urlLocks.computeIfAbsent(crlUrl, k -> new ReentrantLock());
@@ -281,9 +283,12 @@ public class ServicioProxyCrl {
                 return;
             }
 
-            // Descargar CRL
+            // Codificar la URL antes de descargar
+            String encodedUrl = codificarUrlCrl(crlUrl);
+
+            // Descargar CRL con URL codificada
             HttpClient http = new HttpClient();
-            byte[] content = http.download(crlUrl);
+            byte[] content = http.download(encodedUrl);  // Usar URL codificada
 
             // Parsear CRL
             CertificateFactory cf = CertificateFactory.getInstance("X.509");
@@ -317,6 +322,52 @@ public class ServicioProxyCrl {
     }
 
     /**
+     * Codifica la URL del CRL, especialmente los parámetros de consulta.
+     * Mantiene la estructura de la URL pero codifica los valores de los
+     * parámetros.
+     */
+    private String codificarUrlCrl(String crlUrl) {
+        try {
+            URL url = new URL(crlUrl);
+
+            // Si no tiene query string, devolver la URL original
+            if (url.getQuery() == null || url.getQuery().isEmpty()) {
+                return crlUrl;
+            }
+
+            // Parsear y codificar cada parámetro
+            StringBuilder encodedQuery = new StringBuilder();
+            String[] params = url.getQuery().split("&");
+
+            for (int i = 0; i < params.length; i++) {
+                String[] keyValue = params[i].split("=", 2);
+                if (keyValue.length == 2) {
+                    if (i > 0) {
+                        encodedQuery.append("&");
+                    }
+                    encodedQuery.append(keyValue[0])
+                            .append("=")
+                            .append(URLEncoder.encode(keyValue[1], StandardCharsets.UTF_8.name()));
+                } else if (keyValue.length == 1) {
+                    if (i > 0) {
+                        encodedQuery.append("&");
+                    }
+                    encodedQuery.append(keyValue[0]);
+                }
+            }
+
+            // Reconstruir URL codificada
+            String encodedUrl = new URL(url.getProtocol(), url.getHost(), url.getPort(),
+                    url.getPath() + "?" + encodedQuery.toString()).toString();
+            return encodedUrl;
+
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Error al codificar URL, usando original: {0}", e.getMessage());
+            return crlUrl;
+        }
+    }
+
+    /**
      * Inserta las entradas de un CRL en la tabla crl_proxy.
      */
     private int insertarEntradasCrlProxy(X509CRL crl, String crlUrl) throws SQLException {
@@ -324,13 +375,12 @@ public class ServicioProxyCrl {
             return 0;
         }
 
-        try (Connection conn = ds.getConnection();
-             PreparedStatement ps = conn.prepareStatement(
-                     "INSERT INTO crl_proxy (serial, crl_url, fecharevocacion, razonrevocacion) "
-                     + "VALUES (?, ?, ?, ?) "
-                     + "ON CONFLICT (serial, crl_url) "
-                     + "DO UPDATE SET fecharevocacion = EXCLUDED.fecharevocacion, "
-                     + "razonrevocacion = EXCLUDED.razonrevocacion")) {
+        try (Connection conn = ds.getConnection(); PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO crl_proxy (serial, crl_url, fecharevocacion, razonrevocacion) "
+                + "VALUES (?, ?, ?, ?) "
+                + "ON CONFLICT (serial, crl_url) "
+                + "DO UPDATE SET fecharevocacion = EXCLUDED.fecharevocacion, "
+                + "razonrevocacion = EXCLUDED.razonrevocacion")) {
 
             int count = 0;
             for (X509CRLEntry entry : crl.getRevokedCertificates()) {
@@ -358,12 +408,12 @@ public class ServicioProxyCrl {
     }
 
     /**
-     * Busca un serial number en la tabla crl_proxy para una URL de CRL especifica.
+     * Busca un serial number en la tabla crl_proxy para una URL de CRL
+     * especifica.
      */
     private String buscarEnCrlProxy(BigInteger serial, String crlUrl) {
-        try (Connection conn = ds.getConnection();
-             PreparedStatement ps = conn.prepareStatement(
-                     "SELECT fecharevocacion FROM crl_proxy WHERE serial = ? AND crl_url = ?")) {
+        try (Connection conn = ds.getConnection(); PreparedStatement ps = conn.prepareStatement(
+                "SELECT fecharevocacion FROM crl_proxy WHERE serial = ? AND crl_url = ?")) {
             ps.setString(1, serial.toString());
             ps.setString(2, crlUrl);
             try (ResultSet rs = ps.executeQuery()) {
@@ -381,9 +431,8 @@ public class ServicioProxyCrl {
      * Obtiene la metadata de un CRL cacheado.
      */
     private CrlMetadataInfo obtenerMetadata(String crlUrl) {
-        try (Connection conn = ds.getConnection();
-             PreparedStatement ps = conn.prepareStatement(
-                     "SELECT next_update, downloaded_at, entries_count FROM crl_metadata WHERE crl_url = ?")) {
+        try (Connection conn = ds.getConnection(); PreparedStatement ps = conn.prepareStatement(
+                "SELECT next_update, downloaded_at, entries_count FROM crl_metadata WHERE crl_url = ?")) {
             ps.setString(1, crlUrl);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -405,13 +454,12 @@ public class ServicioProxyCrl {
      * Actualiza la metadata de un CRL descargado.
      */
     private void actualizarMetadata(String crlUrl, Date nextUpdate, int count) {
-        try (Connection conn = ds.getConnection();
-             PreparedStatement ps = conn.prepareStatement(
-                     "INSERT INTO crl_metadata (crl_url, next_update, downloaded_at, entries_count) "
-                     + "VALUES (?, ?, CURRENT_TIMESTAMP, ?) "
-                     + "ON CONFLICT (crl_url) "
-                     + "DO UPDATE SET next_update = EXCLUDED.next_update, "
-                     + "downloaded_at = CURRENT_TIMESTAMP, entries_count = EXCLUDED.entries_count")) {
+        try (Connection conn = ds.getConnection(); PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO crl_metadata (crl_url, next_update, downloaded_at, entries_count) "
+                + "VALUES (?, ?, CURRENT_TIMESTAMP, ?) "
+                + "ON CONFLICT (crl_url) "
+                + "DO UPDATE SET next_update = EXCLUDED.next_update, "
+                + "downloaded_at = CURRENT_TIMESTAMP, entries_count = EXCLUDED.entries_count")) {
             ps.setString(1, crlUrl);
             if (nextUpdate != null) {
                 ps.setTimestamp(2, new Timestamp(nextUpdate.getTime()));
@@ -426,8 +474,8 @@ public class ServicioProxyCrl {
     }
 
     /**
-     * Valida una URL contra la whitelist de dominios permitidos.
-     * Permite HTTP y HTTPS. Bloquea IPs privadas y dominios no autorizados.
+     * Valida una URL contra la whitelist de dominios permitidos. Permite HTTP y
+     * HTTPS. Bloquea IPs privadas y dominios no autorizados.
      *
      * @return null si la URL es valida, mensaje de error si no
      */
@@ -542,6 +590,7 @@ public class ServicioProxyCrl {
      * Clase interna para metadata de CRL.
      */
     private static class CrlMetadataInfo {
+
         Date nextUpdate;
         Date downloadedAt;
         int entriesCount;
