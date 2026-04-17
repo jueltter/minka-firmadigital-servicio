@@ -27,7 +27,7 @@ import ec.gob.firmadigital.libreria.exceptions.CertificadoInvalidoException;
 import ec.gob.firmadigital.libreria.exceptions.DocumentoException;
 import ec.gob.firmadigital.libreria.sign.SignInfo;
 import ec.gob.firmadigital.libreria.sign.Signer;
-import ec.gob.firmadigital.libreria.sign.pdf.PadesSigner;
+import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
 import ec.gob.firmadigital.libreria.sign.xades.XAdESSigner;
 import ec.gob.firmadigital.libreria.utils.Utils;
 import ec.gob.firmadigital.servicio.exception.ServicioSistemaTransversalException;
@@ -258,7 +258,7 @@ public class ServicioDocumento {
         try {
             if (mimeTypeRest.contains("pdf")) {
                 try (InputStream is = new ByteArrayInputStream(byteDocumento); PdfReader pdfReader = new PdfReader(is)) {
-                    Signer signer = new PadesSigner();
+                    Signer signer = new BasePdfSigner();
                     List<SignInfo> signInfos = signer.getSigners(byteDocumento);
                     documentoTo = Utils.pdfToDocumento(pdfReader, signInfos);
                     var certificado = documentoTo.getCertificados().get(documentoTo.getCertificados().size() - 1);
@@ -288,18 +288,18 @@ public class ServicioDocumento {
             }
             // Logging eficiente
             LOGGER.log(Level.INFO,
-                    "Documento enviado al sistema {0}, firmado por {1}, sistema operativo {2}, tamaño documento (bytes) {3}",
+                    "Documento enviado al sistema {0}, firmado por {1}, sistema operativo {2}, documento (SHA-256) {3}",
                     new Object[]{
                         nombreSistema,
                         FileUtil.hashMD5(cedulaToken),
                         obtenerSO(base64),
-                        documento.getArchivo().length
+                        ec.gob.firmadigital.libreria.utils.FileUtils.calcularHash(byteDocumento, "SHA-256")
                     });
             servicioLog.info("ServicioDocumento::actualizarDocumentos",
                     "Documento enviado al sistema " + nombreSistema
                     + ", firmado por " + FileUtil.hashMD5(cedulaToken)
                     + ", sistema operativo " + obtenerSO(base64)
-                    + ", tamano documento (bytes) " + documento.getArchivo().length);
+                    + ", documento (SHA-256) " + ec.gob.firmadigital.libreria.utils.FileUtils.calcularHash(byteDocumento, "SHA-256"));
         } catch (SistemaTransversalException | ServicioSistemaTransversalException e) {
             String mensajeError = "No se pudo enviar el documento al sistema " + nombreSistema + "\nCausa: " + e.getLocalizedMessage();
             servicioLog.error("ServicioDocumento::processDocument", mensajeError);

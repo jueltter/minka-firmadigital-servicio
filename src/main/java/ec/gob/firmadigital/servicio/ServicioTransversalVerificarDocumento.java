@@ -26,7 +26,7 @@ import ec.gob.firmadigital.servicio.token.ServicioToken;
 import ec.gob.firmadigital.libreria.certificate.to.Documento;
 import ec.gob.firmadigital.libreria.sign.SignInfo;
 import ec.gob.firmadigital.libreria.sign.Signer;
-import ec.gob.firmadigital.libreria.sign.pdf.PadesSigner;
+import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
 import ec.gob.firmadigital.libreria.utils.Json;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
@@ -87,7 +87,7 @@ public class ServicioTransversalVerificarDocumento {
                 throw new XploitException(mensajeAnalisisDocumento);
             } else {
                 try (InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumento); PdfReader pdfReader = new PdfReader(inputStreamDocumento)) {
-                    Signer signer = new PadesSigner();
+                    Signer signer = new BasePdfSigner();
                     java.util.List<SignInfo> signInfos;
                     signInfos = signer.getSigners(byteDocumento);
                     documento = pdfToDocumento(pdfReader, signInfos);
@@ -115,7 +115,13 @@ public class ServicioTransversalVerificarDocumento {
             if (documento == null) {
                 documento = new Documento(false, false, new ArrayList<>(), retorno);
             } else {
-                LOGGER.log(Level.INFO, "Documento verificado desde el sistema {0}, con sistema operativo {1}, tamano documento (bytes) {2}", new Object[]{sistemaTransversal, obtenerSO(base64), byteDocumento.length});
+                LOGGER.log(Level.INFO,
+                        "Documento verificado desde el sistema {0}, con sistema operativo {1}, documento (SHA-256) {2}",
+                        new Object[]{
+                            sistemaTransversal,
+                            obtenerSO(base64),
+                            ec.gob.firmadigital.libreria.utils.FileUtils.calcularHash(byteDocumento, "SHA-256")
+                        });
             }
             return Json.generarJsonDocumento(documento);
         }

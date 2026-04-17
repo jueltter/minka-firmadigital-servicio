@@ -19,8 +19,6 @@ package ec.gob.firmadigital.servicio;
 import static ec.gob.firmadigital.libreria.utils.CheckPDF.checkPDF;
 import static ec.gob.firmadigital.libreria.utils.Utils.pdfToDocumento;
 import ec.gob.firmadigital.libreria.exceptions.XploitException;
-import ec.gob.firmadigital.servicio.exception.TokenExpiradoException;
-import ec.gob.firmadigital.servicio.exception.TokenInvalidoException;
 import ec.gob.firmadigital.libreria.exceptions.CertificadoInvalidoException;
 import ec.gob.firmadigital.libreria.exceptions.ConexionException;
 import ec.gob.firmadigital.libreria.exceptions.DocumentoException;
@@ -30,20 +28,23 @@ import ec.gob.firmadigital.libreria.exceptions.RubricaException;
 import ec.gob.firmadigital.libreria.exceptions.SignatureVerificationException;
 import ec.gob.firmadigital.libreria.certificate.CertEcUtils;
 import ec.gob.firmadigital.libreria.certificate.to.DatosUsuario;
-import ec.gob.firmadigital.servicio.util.Pkcs12;
-import ec.gob.firmadigital.servicio.util.FirmaDigital;
-import ec.gob.firmadigital.servicio.util.Propiedades;
 import ec.gob.firmadigital.libreria.certificate.to.Documento;
 import ec.gob.firmadigital.libreria.sign.SignInfo;
 import ec.gob.firmadigital.libreria.sign.Signer;
-import ec.gob.firmadigital.libreria.sign.pdf.PadesSigner;
+import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
 import ec.gob.firmadigital.libreria.utils.Json;
 import ec.gob.firmadigital.libreria.utils.TiempoUtils;
+import ec.gob.firmadigital.servicio.exception.ProblemaDocumentoException;
+import ec.gob.firmadigital.servicio.util.Pkcs12;
+import ec.gob.firmadigital.servicio.util.FirmaDigital;
+import ec.gob.firmadigital.servicio.util.Propiedades;
 import ec.gob.firmadigital.servicio.token.ServicioToken;
+import ec.gob.firmadigital.servicio.exception.TokenExpiradoException;
+import ec.gob.firmadigital.servicio.exception.TokenInvalidoException;
 import com.itextpdf.kernel.exceptions.BadPasswordException;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
-import ec.gob.firmadigital.servicio.exception.ProblemaDocumentoException;
+import ec.gob.firmadigital.servicio.exception.ServicioValidarCertificadoDigitalException;
 import jakarta.ejb.EJB;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -97,8 +98,8 @@ public class ServicioTransversalFirmarDocumento {
             @NotNull String documentoBase64, String formatoDocumento,
             String llx, String lly, String pagina, String tipoEstampado, String razon, @NotNull String base64) throws ProblemaDocumentoException {
 
-        String sistemaTransversal;
-        DatosUsuario datosUsuario;
+        String sistemaTransversal = null;
+        DatosUsuario datosUsuario = null;
         Documento documento = null;
         String retorno = null;
         byte[] byteDocumentoSigned = null;
@@ -143,6 +144,8 @@ public class ServicioTransversalFirmarDocumento {
         } catch (TokenExpiradoException ex) {
             retorno = "JWT expirado";
             return retorno;
+        } catch (ServicioValidarCertificadoDigitalException ex) {
+            retorno = ex.getMessage();
         } catch (BadPasswordException bpe) {
             retorno = "Documento protegido con contraseña";
             throw bpe;
@@ -178,7 +181,7 @@ public class ServicioTransversalFirmarDocumento {
         if (byteDocumentoSigned != null) {
             try (InputStream is = new ByteArrayInputStream(byteDocumentoSigned); PdfReader pdfReader = new PdfReader(is);) {
                 //Verificar Documento
-                Signer signer = new PadesSigner();
+                Signer signer = new BasePdfSigner();
                 java.util.List<SignInfo> signInfos;
                 signInfos = signer.getSigners(byteDocumentoSigned);
                 documento = pdfToDocumento(pdfReader, signInfos);
@@ -212,12 +215,22 @@ public class ServicioTransversalFirmarDocumento {
             documento = new Documento(false, false, new ArrayList<>(), retorno);
         }
         String json = Json.generarJsonDocumentoFirmadoTransversal(byteDocumentoSigned, documento);
-        if (documento.getError() == null) {
+
+        if (documento != null && documento.getError() == null) {
             String nombreSistema = sistemaTransversal;
-            LOGGER.log(Level.INFO, "Documento enviado al sistema {0}, firmado por {1}, sistema operativo {2}, tamano documento (bytes) {3}", new Object[]{nombreSistema, hashMD5(datosUsuario.getCedula()), obtenerSO(base64), byteDocumentoSigned.length});
-            this.servicioLog.info("ServicioTransversalFirmarDocumento::transversalFirmarDocumento", "Documento enviado al sistema " + nombreSistema + ", firmado por "
-                    + hashMD5(datosUsuario.getCedula()) + ", sistema operativo "
-                    + obtenerSO(base64) + ", tamano documento (bytes) " + byteDocumentoSigned.length);
+            LOGGER.log(Level.INFO,
+                    "Documento enviado al sistema {0}, firmado por {1}, sistema operativo {2}, documento (SHA-256) {3}",
+                    new Object[]{
+                        nombreSistema,
+                        hashMD5(datosUsuario.getCedula()),
+                        obtenerSO(base64),
+                        ec.gob.firmadigital.libreria.utils.FileUtils.calcularHash(byteDocumento, "SHA-256")
+                    });
+            this.servicioLog.info("ServicioTransversalFirmarDocumento::transversalFirmarDocumento",
+                    "Documento enviado al sistema " + nombreSistema
+                    + ", firmado por " + hashMD5(datosUsuario.getCedula())
+                    + ", sistema operativo " + obtenerSO(base64)
+                    + ", documento (SHA-256) " + ec.gob.firmadigital.libreria.utils.FileUtils.calcularHash(byteDocumento, "SHA-256"));
         }
         return json;
     }

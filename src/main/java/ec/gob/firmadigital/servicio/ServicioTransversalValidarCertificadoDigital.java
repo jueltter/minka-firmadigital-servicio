@@ -120,7 +120,7 @@ public class ServicioTransversalValidarCertificadoDigital {
                     Utils.dateToCalendar(x509Certificate.getNotBefore()),
                     Utils.dateToCalendar(x509Certificate.getNotAfter()),
                     null,
-                    Utils.dateToCalendar(UtilsCrlOcsp.validarFechaRevocado(x509Certificate, null)),
+                    Utils.dateToCalendar(fechaRevocado),
                     expirado,
                     datosUsuario);
             certificado.setKeyUsages(Utils.validacionKeyUsages(x509Certificate));

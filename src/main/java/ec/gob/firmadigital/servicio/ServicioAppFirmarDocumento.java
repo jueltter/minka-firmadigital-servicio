@@ -20,9 +20,6 @@ import static ec.gob.firmadigital.libreria.utils.Utils.pdfToDocumento;
 import static ec.gob.firmadigital.libreria.utils.CheckPDF.checkPDF;
 import ec.gob.firmadigital.libreria.certificate.CertEcUtils;
 import ec.gob.firmadigital.libreria.certificate.to.DatosUsuario;
-import ec.gob.firmadigital.servicio.util.Pkcs12;
-import ec.gob.firmadigital.servicio.util.FirmaDigital;
-import ec.gob.firmadigital.servicio.util.Propiedades;
 import ec.gob.firmadigital.libreria.certificate.to.Documento;
 import ec.gob.firmadigital.libreria.exceptions.XploitException;
 import ec.gob.firmadigital.libreria.exceptions.CertificadoInvalidoException;
@@ -34,9 +31,13 @@ import ec.gob.firmadigital.libreria.exceptions.RubricaException;
 import ec.gob.firmadigital.libreria.exceptions.SignatureVerificationException;
 import ec.gob.firmadigital.libreria.sign.SignInfo;
 import ec.gob.firmadigital.libreria.sign.Signer;
-import ec.gob.firmadigital.libreria.sign.pdf.PadesSigner;
+import ec.gob.firmadigital.libreria.sign.pdf.BasePdfSigner;
 import ec.gob.firmadigital.libreria.utils.Json;
 import ec.gob.firmadigital.libreria.utils.TiempoUtils;
+import ec.gob.firmadigital.servicio.exception.ProblemaDocumentoException;
+import ec.gob.firmadigital.servicio.util.Pkcs12;
+import ec.gob.firmadigital.servicio.util.FirmaDigital;
+import ec.gob.firmadigital.servicio.util.Propiedades;
 import ec.gob.firmadigital.servicio.exception.ServicioVersionException;
 import ec.gob.firmadigital.servicio.token.ServicioToken;
 import ec.gob.firmadigital.servicio.exception.TokenExpiradoException;
@@ -44,7 +45,7 @@ import ec.gob.firmadigital.servicio.exception.TokenInvalidoException;
 import com.itextpdf.kernel.exceptions.BadPasswordException;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfReader;
-import ec.gob.firmadigital.servicio.exception.ProblemaDocumentoException;
+import ec.gob.firmadigital.servicio.exception.ServicioValidarCertificadoDigitalException;
 import jakarta.ejb.EJB;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -144,6 +145,8 @@ public class ServicioAppFirmarDocumento {
         } catch (TokenExpiradoException ex) {
             retorno = "JWT expirado";
             return retorno;
+        } catch (ServicioValidarCertificadoDigitalException ex) {
+            retorno = ex.getMessage();
         } catch (BadPasswordException bpe) {
             retorno = "Documento protegido con contraseña";
             throw bpe;
@@ -178,7 +181,7 @@ public class ServicioAppFirmarDocumento {
         if (byteDocumentoSigned != null) {
             try (InputStream inputStreamDocumento = new ByteArrayInputStream(byteDocumentoSigned); PdfReader pdfReader = new PdfReader(inputStreamDocumento);) {
                 //Verificar Documento
-                Signer signer = new PadesSigner();
+                Signer signer = new BasePdfSigner();
                 java.util.List<SignInfo> signInfos;
                 signInfos = signer.getSigners(byteDocumentoSigned);
                 documento = pdfToDocumento(pdfReader, signInfos);
@@ -214,10 +217,19 @@ public class ServicioAppFirmarDocumento {
         String json = Json.generarJsonDocumentoFirmado(byteDocumentoSigned, documento);
         if (documento.getError() == null) {
             String nombreSistema = "FirmaECMobile";
-            LOGGER.log(Level.INFO, "Documento enviado al sistema {0}, firmado por {1}, sistema operativo {2}, tamano documento (bytes) {3}", new Object[]{nombreSistema, hashMD5(datosUsuario.getCedula()), obtenerSO(base64), byteDocumentoSigned.length});
-            this.servicioLog.info("ServicioAppFirmarDocumento::firmarDocumento", "Documento enviado al sistema " + nombreSistema + ", firmado por "
-                    + hashMD5(datosUsuario.getCedula()) + ", sistema operativo "
-                    + obtenerSO(base64) + ", tamano documento (bytes) " + byteDocumentoSigned.length);
+            LOGGER.log(Level.INFO,
+                    "Documento enviado al sistema {0}, firmado por {1}, sistema operativo {2}, documento (SHA-256) {3}",
+                    new Object[]{
+                        nombreSistema,
+                        hashMD5(datosUsuario.getCedula()),
+                        obtenerSO(base64),
+                        ec.gob.firmadigital.libreria.utils.FileUtils.calcularHash(byteDocumento, "SHA-256")
+                    });
+            this.servicioLog.info("ServicioAppFirmarDocumento::firmarDocumento",
+                    "Documento enviado al sistema " + nombreSistema
+                    + ", firmado por " + hashMD5(datosUsuario.getCedula())
+                    + ", sistema operativo " + obtenerSO(base64)
+                    + ", documento (SHA-256) " + ec.gob.firmadigital.libreria.utils.FileUtils.calcularHash(byteDocumento, "SHA-256"));
         }
         return json;
     }
