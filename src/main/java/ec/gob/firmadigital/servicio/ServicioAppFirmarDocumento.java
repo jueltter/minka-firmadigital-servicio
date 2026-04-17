@@ -94,7 +94,7 @@ public class ServicioAppFirmarDocumento {
             @NotNull String password, @NotNull String documentoBase64,
             @NotNull String versionFirmaEC, @NotNull String formatoDocumento,
             String llx, String lly, String pagina, String tipoEstampado,
-            String razon, @NotNull String base64) throws ProblemaDocumentoException {
+            String razon, @NotNull String base64) throws ProblemaDocumentoException, IOException {
         DatosUsuario datosUsuario = null;
         Documento documento = null;
         String retorno = null;

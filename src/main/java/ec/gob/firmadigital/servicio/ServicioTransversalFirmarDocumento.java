@@ -96,7 +96,7 @@ public class ServicioTransversalFirmarDocumento {
      */
     public String transversalFirmarDocumento(@NotNull String jwt, @NotNull String pkcs12, @NotNull String password,
             @NotNull String documentoBase64, String formatoDocumento,
-            String llx, String lly, String pagina, String tipoEstampado, String razon, @NotNull String base64) throws ProblemaDocumentoException {
+            String llx, String lly, String pagina, String tipoEstampado, String razon, @NotNull String base64) throws ProblemaDocumentoException, IOException {
 
         String sistemaTransversal = null;
         DatosUsuario datosUsuario = null;
