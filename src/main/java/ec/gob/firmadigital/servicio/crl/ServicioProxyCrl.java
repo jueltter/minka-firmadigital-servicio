@@ -288,7 +288,7 @@ public class ServicioProxyCrl {
 
             // Descargar CRL con URL codificada
             HttpClient http = new HttpClient();
-            byte[] content = http.download(encodedUrl);  // Usar URL codificada
+            byte[] content = http.download(encodedUrl, 2000, 2000);  // Usar URL codificada
 
             // Parsear CRL
             CertificateFactory cf = CertificateFactory.getInstance("X.509");
