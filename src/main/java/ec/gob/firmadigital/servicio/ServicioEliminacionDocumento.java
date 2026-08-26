@@ -16,8 +16,8 @@
 package ec.gob.firmadigital.servicio;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import jakarta.annotation.PostConstruct;
@@ -44,8 +44,8 @@ public class ServicioEliminacionDocumento {
     private DataSource ds;
 
     // Timeout en minutos
-    private static final String TIMEOUT = "5";
-    
+    private static final int TIMEOUT = 5;
+
     private static final Logger LOGGER = Logger.getLogger(ServicioEliminacionDocumento.class.getName());
 
     //GRANJA DE SERVIDORES EN PRODUCCION - COMENTAR EVITAR ELIMINAR DOCUMENTOS
@@ -53,34 +53,20 @@ public class ServicioEliminacionDocumento {
     public void init() {
         borrarDocumentos();
     }
+
     @Schedule(hour = "*", minute = "*/" + TIMEOUT, persistent = false)
     //GRANJA DE SERVIDORES EN PRODUCCION - COMENTAR EVITAR ELIMINAR DOCUMENTOS
 
     public void borrarDocumentos() {
-        Connection conn = null;
-        Statement st = null;
-        try {
-            conn = ds.getConnection();
-            st = conn.createStatement();
-            LOGGER.info("Borrando documentos de hace mas de " + TIMEOUT + " minutos...");
-            int n = st.executeUpdate("DELETE FROM documento WHERE fecha < NOW() - INTERVAL '" + TIMEOUT + " minutes'");
+        LOGGER.info("Borrando documentos de hace mas de " + TIMEOUT + " minutos...");
+        try (Connection conn = ds.getConnection(); PreparedStatement ps = conn.prepareStatement(
+                "DELETE FROM documento WHERE fecha < NOW() - make_interval(mins => ?)")) {
+            ps.setInt(1, TIMEOUT);
+            int n = ps.executeUpdate();
             LOGGER.log(Level.INFO, "Registros eliminados: {0}", n);
         } catch (SQLException e) {
             LOGGER.log(Level.SEVERE, "Error al borrar documentos", e);
             throw new EJBException(e);
-        } finally {
-            if (st != null) {
-                try {
-                    st.close();
-                } catch (SQLException e) {
-                }
-            }
-            if (conn != null) {
-                try {
-                    conn.close();
-                } catch (SQLException e) {
-                }
-            }
         }
     }
 }

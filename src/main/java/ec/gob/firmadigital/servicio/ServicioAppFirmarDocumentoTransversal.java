@@ -16,37 +16,47 @@
  */
 package ec.gob.firmadigital.servicio;
 
-import static ec.gob.firmadigital.libreria.utils.CheckPDF.checkPDF;
-import ec.gob.firmadigital.libreria.exceptions.XploitException;
-import ec.gob.firmadigital.libreria.exceptions.CertificadoInvalidoException;
-import ec.gob.firmadigital.libreria.exceptions.ConexionException;
-import ec.gob.firmadigital.libreria.exceptions.EntidadCertificadoraNoValidaException;
-import ec.gob.firmadigital.libreria.exceptions.HoraServidorException;
-import ec.gob.firmadigital.libreria.exceptions.RubricaException;
-import ec.gob.firmadigital.libreria.utils.X509CertificateUtils;
-import ec.gob.firmadigital.servicio.util.FirmaDigital;
-import ec.gob.firmadigital.servicio.util.JsonProcessor;
-import ec.gob.firmadigital.servicio.util.Pkcs12;
-import ec.gob.firmadigital.servicio.util.Propiedades;
-import ec.gob.firmadigital.servicio.exception.ServicioVersionException;
-import com.itextpdf.kernel.exceptions.BadPasswordException;
-import com.itextpdf.kernel.pdf.PdfDocument;
-import com.itextpdf.kernel.pdf.PdfReader;
-import ec.gob.firmadigital.libreria.exceptions.DocumentoException;
-import jakarta.ejb.EJB;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.StringReader;
+import java.io.UnsupportedEncodingException;
 import java.net.HttpURLConnection;
+import java.net.URLDecoder;
 import java.security.InvalidKeyException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
 import java.security.UnrecoverableKeyException;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import com.itextpdf.kernel.exceptions.BadPasswordException;
+import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfReader;
+
+import ec.gob.firmadigital.libreria.exceptions.CertificadoInvalidoException;
+import ec.gob.firmadigital.libreria.exceptions.ConexionException;
+import ec.gob.firmadigital.libreria.exceptions.DocumentoException;
+import ec.gob.firmadigital.libreria.exceptions.EntidadCertificadoraNoValidaException;
+import ec.gob.firmadigital.libreria.exceptions.HoraServidorException;
+import ec.gob.firmadigital.libreria.exceptions.RubricaException;
+import ec.gob.firmadigital.libreria.exceptions.XploitException;
+import static ec.gob.firmadigital.libreria.utils.CheckPDF.checkPDF;
+import ec.gob.firmadigital.libreria.utils.X509CertificateUtils;
+import ec.gob.firmadigital.servicio.exception.ServicioVersionException;
+import ec.gob.firmadigital.servicio.util.FirmaDigital;
+import ec.gob.firmadigital.servicio.util.JsonProcessor;
+import ec.gob.firmadigital.servicio.util.Pkcs12;
+import ec.gob.firmadigital.servicio.util.Propiedades;
+import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
+import jakarta.ejb.TransactionAttribute;
+import jakarta.ejb.TransactionAttributeType;
 import jakarta.json.JsonReader;
 import jakarta.json.stream.JsonParsingException;
 import jakarta.validation.constraints.NotNull;
@@ -59,12 +69,6 @@ import jakarta.ws.rs.client.Invocation;
 import jakarta.ws.rs.client.WebTarget;
 import jakarta.ws.rs.core.Form;
 import jakarta.ws.rs.core.Response;
-import java.io.ByteArrayInputStream;
-import java.io.InputStream;
-import java.io.StringReader;
-import java.io.UnsupportedEncodingException;
-import java.net.URLDecoder;
-import java.util.Base64;
 
 /**
  * Buscar en una lista de URLs permitidos para utilizar como API. Esto permite
@@ -87,25 +91,16 @@ public class ServicioAppFirmarDocumentoTransversal {
     private static final String WS_SYSTEM_PROPERTY_DESARROLLO = "firmadigital-servicio-mobile-desarrollo";
     private static final String WS_SYSTEM_PROPERTY_PRODUCCION = "firmadigital-servicio-mobile-produccion";
 
-    private String restServiceUrl;
+    private static final String CONNECT_TIMEOUT_PROPERTY = "firmadigital-servicio-mobile.http.connectTimeout.seconds";
+    private static final String READ_TIMEOUT_PROPERTY = "firmadigital-servicio-mobile.http.readTimeout.minutes";
+
     private static final Logger LOGGER = Logger.getLogger(ServicioAppFirmarDocumentoTransversal.class.getName());
 
-    private String resultado = null;
-    private String sistema = null;
-    private String versionFirmaEC = null;
-    private String formatoDocumento = null;
-    private String llx = null;
-    private String lly = null;
-    private String tipoEstampado = null;
-    private String razon = null;
-    private String pagina = null;
-    private boolean pre = false;
-    private boolean des = false;
-    private String base64 = null;
-    private String url = null;
+    private record ResultadoBajarDocumentos(String body, String resultado) {}
 
-    private String cedulaRuc;
+    private record ResultadoFirmarDocumentos(Map<Long, byte[]> documentosFirmados, String cedulaRuc, String resultado) {}
 
+    @TransactionAttribute(TransactionAttributeType.NOT_SUPPORTED)
     public String firmarTransversal(@NotNull String pkcs12, @NotNull String password,
             @NotNull String sistema, @NotNull String operacion, String url,
             @NotNull String versionFirmaEC, String formatoDocumento, @NotNull String tokenJwt,
@@ -114,148 +109,141 @@ public class ServicioAppFirmarDocumentoTransversal {
         // Validar Version
         String version = buscarVersion(base64);
         if (version.contains("Version enabled")) {
-            // Parametros opcionales
-            this.sistema = sistema;
-            this.versionFirmaEC = versionFirmaEC;
-            this.formatoDocumento = formatoDocumento;
-            this.llx = llx;
-            this.lly = lly;
-            this.tipoEstampado = tipoEstampado;
-            this.razon = razon;
-            this.pagina = pagina;
-            this.url = url;
-            this.pre = pre;
-            this.des = des;
-            this.base64 = base64;
-            ambiente();
+            String restServiceUrl = ambiente(pre, des);
             //en caso de ser firma descentralizada
             if (url != null) {
-                this.restServiceUrl = url;
+                restServiceUrl = url;
             }
-            Map<Long, byte[]> documentosFirmados;
+            String resultado = "";
             try {
                 //bajar documentos a firmar
-                String json = bajarDocumentos(tokenJwt);
-                if (json != null) {
+                ResultadoBajarDocumentos resBajar = bajarDocumentos(restServiceUrl, tokenJwt);
+                resultado = resBajar.resultado();
+                String json = resBajar.body();
+                if (json != null && resultado.isEmpty()) {
                     //firmando documentos descargados
                     String decodedPassword = new String(Base64.getDecoder().decode(password));
-                    documentosFirmados = firmarDocumentos(json, pkcs12, decodedPassword);
-                    // Actualizar documentos
-                    actualizarDocumentos(tokenJwt, documentosFirmados, cedulaRuc);
-                }
-            } finally {
-                System.out.println("resultado: " + resultado);
-                return resultado;
-            }
-        } else {
-            return version;
-        }
-    }
-
-    private void ambiente() {
-        // Invocar el servicio de Preproduccio o Produccion?
-        if (pre) {
-            restServiceUrl = System.getProperty(WS_SYSTEM_PROPERTY_PREPRODUCCION);
-        } else if (des) {
-            restServiceUrl = System.getProperty(WS_SYSTEM_PROPERTY_DESARROLLO);
-        } else {
-            restServiceUrl = System.getProperty(WS_SYSTEM_PROPERTY_PRODUCCION);
-        }
-    }
-
-    private Map<Long, byte[]> firmarDocumentos(String json, String pkcs12, String password)
-            throws Exception {
-        Map<Long, byte[]> documentos = JsonProcessor.parseJsonDocumentos(json);
-        Map<Long, byte[]> documentosFirmados = new HashMap<>();
-        String fechaHora = JsonProcessor.parseJsonFechaHora(json);
-        // Firmar!
-        for (Long id : documentos.keySet()) {
-            byte[] documento = documentos.get(id);
-            byte[] documentoFirmado = null;
-            FirmaDigital firmador = new FirmaDigital();
-            try {
-                // Obtener keyStore
-                KeyStore keyStore = Pkcs12.getKeyStore(pkcs12, password);
-                String alias = Pkcs12.getAlias(keyStore);
-
-                // Cedula de identidad contenida en el certificado:
-                cedulaRuc = X509CertificateUtils.getCedulaRuc(keyStore, alias);
-
-                if ("xml".equalsIgnoreCase(formatoDocumento)) {
-                    documentoFirmado = firmador.firmarXML(keyStore, alias, documento, password.toCharArray(), null, url, base64);
-                }
-                if ("pdf".equalsIgnoreCase(formatoDocumento)) {
-                    try (InputStream is = new ByteArrayInputStream(documento); PdfReader pdfReader = new PdfReader(is);) {
-                        PdfDocument pdfDocument = new PdfDocument(pdfReader);
-                        String mensajeAnalisisDocumento = checkPDF(pdfDocument);
-                        if (mensajeAnalisisDocumento != null) {
-                            throw new XploitException(mensajeAnalisisDocumento);
-                        } else {
-                            Properties properties = Propiedades.propiedades(versionFirmaEC, llx, lly, pagina, tipoEstampado, razon, null, fechaHora, base64);
-                            documentoFirmado = firmador.firmarPDF(keyStore, alias, documento, password.toCharArray(), properties, url, base64);
-                        }
+                    ResultadoFirmarDocumentos resFirmar = firmarDocumentos(json, pkcs12, decodedPassword, formatoDocumento, versionFirmaEC, llx, lly, pagina, tipoEstampado, razon, url, base64);
+                    resultado = resFirmar.resultado();
+                    if (resultado == null || resultado.isEmpty()) {
+                        // Actualizar documentos
+                        resultado = actualizarDocumentos(restServiceUrl, tokenJwt, resFirmar.documentosFirmados(), resFirmar.cedulaRuc(), base64);
                     }
                 }
             } catch (XploitException xe) {
                 resultado = "XploitException: " + xe.getMessage();
                 LOGGER.log(Level.WARNING, resultado);
-                throw xe;
             } catch (ConexionException ce) {
                 resultado = "Servidor FirmaEC: " + ce.getMessage();
-                throw ce;
             } catch (BadPasswordException bpe) {
                 resultado = "Documento protegido con contraseña";
-                throw bpe;
             } catch (InvalidKeyException ie) {
                 resultado = "Problemas al abrir el documento";
-                throw ie;
             } catch (EntidadCertificadoraNoValidaException | CertificadoInvalidoException ecnve) {
                 resultado = "Certificado no válido";
-                throw ecnve;
             } catch (HoraServidorException hse) {
                 resultado = "Problemas en la red\nIntente nuevamente o verifique su conexión";
-                throw hse;
             } catch (UnrecoverableKeyException uke) {
                 resultado = "Certificado Corrupto";
-                throw uke;
             } catch (KeyStoreException kse) {
                 resultado = "La contraseña es inválida";
-                throw kse;
             } catch (RubricaException re) {
                 resultado = "No es posible procesar el documento";
-                throw re;
             } catch (DocumentoException de) {
                 resultado = de.getMessage();
-                throw de;
             } catch (IOException | NoSuchAlgorithmException e) {
                 resultado = "Excepción no conocida: " + e.getMessage();
-                throw e;
+            }
+            System.out.println("resultado: " + resultado);
+            return resultado;
+        } else {
+            return version;
+        }
+    }
+
+    private String ambiente(boolean pre, boolean des) {
+        // Invocar el servicio de Preproduccio o Produccion?
+        if (pre) {
+            return System.getProperty(WS_SYSTEM_PROPERTY_PREPRODUCCION);
+        } else if (des) {
+            return System.getProperty(WS_SYSTEM_PROPERTY_DESARROLLO);
+        } else {
+            return System.getProperty(WS_SYSTEM_PROPERTY_PRODUCCION);
+        }
+    }
+
+    private ResultadoFirmarDocumentos firmarDocumentos(String json, String pkcs12, String password,
+            String formatoDocumento, String versionFirmaEC, String llx, String lly, String pagina,
+            String tipoEstampado, String razon, String url, String base64)
+            throws Exception {
+        Map<Long, byte[]> documentos = JsonProcessor.parseJsonDocumentos(json);
+        Map<Long, byte[]> documentosFirmados = new HashMap<>();
+        String fechaHora = JsonProcessor.parseJsonFechaHora(json);
+        String cedulaRuc = null;
+        // Firmar!
+        for (Long id : documentos.keySet()) {
+            byte[] documento = documentos.get(id);
+            byte[] documentoFirmado = null;
+            FirmaDigital firmador = new FirmaDigital();
+            // Obtener keyStore
+            KeyStore keyStore = Pkcs12.getKeyStore(pkcs12, password);
+            String alias = Pkcs12.getAlias(keyStore);
+
+            // Cedula de identidad contenida en el certificado:
+            cedulaRuc = X509CertificateUtils.getCedulaRuc(keyStore, alias);
+
+            if ("xml".equalsIgnoreCase(formatoDocumento)) {
+                documentoFirmado = firmador.firmarXML(keyStore, alias, documento, password.toCharArray(), null, url, base64);
+            }
+            if ("pdf".equalsIgnoreCase(formatoDocumento)) {
+                try (InputStream is = new ByteArrayInputStream(documento);
+                        PdfReader pdfReader = new PdfReader(is);
+                        PdfDocument pdfDocument = new PdfDocument(pdfReader);) {
+                    String mensajeAnalisisDocumento = checkPDF(pdfDocument);
+                    if (mensajeAnalisisDocumento != null) {
+                        throw new XploitException(mensajeAnalisisDocumento);
+                    } else {
+                        Properties properties = Propiedades.propiedades(versionFirmaEC, llx, lly, pagina, tipoEstampado, razon, null, fechaHora, base64);
+                        documentoFirmado = firmador.firmarPDF(keyStore, alias, documento, password.toCharArray(), properties, url, base64);
+                    }
+                }
             }
             documentosFirmados.put(id, documentoFirmado);
         }
-        return documentosFirmados;
+        return new ResultadoFirmarDocumentos(documentosFirmados, cedulaRuc, null);
     }
 
-    private String bajarDocumentos(String tokenJwt) throws Exception {
-        try (Client client = ClientBuilder.newClient()) {
+    private Client crearClienteHttp() {
+        int connectTimeoutSeconds = Integer.getInteger(CONNECT_TIMEOUT_PROPERTY, 10);//30
+        int readTimeoutMinutes = Integer.getInteger(READ_TIMEOUT_PROPERTY, 0);
+
+        Client client = ClientBuilder.newClient();
+        client.property("resteasy.connection.timeout", connectTimeoutSeconds * 1000);
+        if (readTimeoutMinutes > 0) {
+            client.property("resteasy.read.timeout", readTimeoutMinutes * 60 * 1000);
+        }
+        return client;
+    }
+
+    private ResultadoBajarDocumentos bajarDocumentos(String restServiceUrl, String tokenJwt) throws Exception {
+        try (Client client = crearClienteHttp()) {
             WebTarget target = client.target(restServiceUrl + tokenJwt);
             Invocation.Builder builder = target.request();
             Invocation invocation = builder.buildGet();
             Response response = invocation.invoke();
-            // Leer la respuesta
             int statusCode = response.getStatus();
-            String body = null;
-            body = response.readEntity(String.class);
-            resultado = leerBodyErrores(statusCode, body);
-            return body;
+            String body = response.readEntity(String.class);
+            String resultado = leerBodyErrores(statusCode, body);
+            return new ResultadoBajarDocumentos(body, resultado);
         }
     }
 
-    private void actualizarDocumentos(String tokenJwt, Map<Long, byte[]> documentosFirmados, String cedula)
+    private String actualizarDocumentos(String restServiceUrl, String tokenJwt, Map<Long, byte[]> documentosFirmados, String cedula, String base64)
             throws Exception {
         String json = JsonProcessor.buildJson(documentosFirmados, cedula);
+        String resultado = "";
 
-        try (Client client = ClientBuilder.newClient()) {
+        try (Client client = crearClienteHttp()) {
             WebTarget target = client.target(restServiceUrl + tokenJwt);
             Invocation.Builder builder = target.request();
             Form form = new Form();
@@ -265,7 +253,6 @@ public class ServicioAppFirmarDocumentoTransversal {
             String body = null;
             try {
                 Response response = invocation.invoke();
-                // Leer la respuesta
                 int statusCode = response.getStatus();
                 body = response.readEntity(String.class);
                 resultado = leerBodyErrores(statusCode, body);
@@ -273,11 +260,16 @@ public class ServicioAppFirmarDocumentoTransversal {
                     resultado = JsonProcessor.parseJsonDocumentoFirmado(body);
                 }
             } catch (BadRequestException e) {
-                LOGGER.log(Level.SEVERE, "BadRequestException: {0}", e.getResponse().readEntity(String.class));
+                String msg = e.getResponse().readEntity(String.class);
+                LOGGER.log(Level.SEVERE, "BadRequestException: {0}", msg);
+                resultado = "BadRequestException: " + msg;
             } catch (WebApplicationException e) {
-                LOGGER.log(Level.SEVERE, "WebApplicationException: {0}", e.getResponse().readEntity(String.class));
+                String msg = e.getResponse().readEntity(String.class);
+                LOGGER.log(Level.SEVERE, "WebApplicationException: {0}", msg);
+                resultado = "WebApplicationException: " + msg;
             }
         }
+        return resultado;
     }
 
     private String leerBodyErrores(int statusCode, String body) {

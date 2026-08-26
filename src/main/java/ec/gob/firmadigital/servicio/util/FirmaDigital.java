@@ -123,11 +123,14 @@ public class FirmaDigital {
         } catch (CertificadoInvalidoException cie) {
             throw new CertificadoInvalidoException(x509CertificateUtils.getError());
         } catch (Exception e) {
+            // Nunca devolver un documento nulo silenciosamente: el llamador no
+            // podía distinguir una firma fallida de una exitosa y terminaba
+            // entregando un JSON sin documento y sin mensaje de error.
+            LOGGER.log(Level.SEVERE, "Error inesperado al firmar el documento PDF", e);
             if (e.getClass() == IllegalArgumentException.class) {
-                LOGGER.log(Level.WARNING, "Problemas con la emisión del certificado digital");
-            } else {
-                e.printStackTrace();
+                throw new CertificadoInvalidoException("Problemas con la emisión del certificado digital");
             }
+            throw new DocumentoException("No se pudo firmar el documento PDF: " + e.getMessage());
         }
         return signed;
     }
@@ -169,8 +172,8 @@ public class FirmaDigital {
             IOException,
             NoSuchAlgorithmException,
             RubricaException,
-            CertificadoInvalidoException,
             SignatureVerificationException,
+            DocumentoException,
             ConexionException {
         byte[] signed = null;
         X509CertificateUtils x509CertificateUtils = new X509CertificateUtils();
@@ -189,11 +192,12 @@ public class FirmaDigital {
         } catch (CertificadoInvalidoException cie) {
             throw new CertificadoInvalidoException(x509CertificateUtils.getError());
         } catch (Exception e) {
+            // Nunca devolver un documento nulo silenciosamente (ver firmarPDF)
+            LOGGER.log(Level.SEVERE, "Error inesperado al firmar el documento XML", e);
             if (e.getClass() == IllegalArgumentException.class) {
-                LOGGER.log(Level.WARNING, "Problemas con la emisión del certificado digital");
-            } else {
-                e.printStackTrace();
+                throw new CertificadoInvalidoException("Problemas con la emisión del certificado digital");
             }
+            throw new DocumentoException("No se pudo firmar el documento XML: " + e.getMessage());
         }
         return signed;
     }

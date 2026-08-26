@@ -74,10 +74,11 @@ public class ServicioValidacionCms {
             List<DatosUsuario> listaDatosUsuario = verificador.listaDatosUsuario;
             for (DatosUsuario datosUsuario : listaDatosUsuario) {
                 JsonObjectBuilder builder = Json.createObjectBuilder();
+                builder.add("cedula", datosUsuario.getCedula());
                 builder.add("nombre", datosUsuario.getNombre());
                 builder.add("apellido", datosUsuario.getApellido());
+                builder.add("email", datosUsuario.getEmail());
                 builder.add("cargo", datosUsuario.getCargo());
-                builder.add("cedula", datosUsuario.getCedula());
                 builder.add("institucion", datosUsuario.getInstitucion());
                 arrayBuilder.add(builder);
             }
