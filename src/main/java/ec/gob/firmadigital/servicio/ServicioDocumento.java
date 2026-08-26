@@ -159,6 +159,7 @@ public class ServicioDocumento {
         // Parseo del token
         final Map<String, Object> parametros = servicioToken.parseToken(token);
         final String ids = Objects.requireNonNull((String) parametros.get("ids"), "El campo 'ids' no puede ser nulo");
+        final String cedulaToken = Objects.requireNonNull((String) parametros.get("cedula"), "El campo 'cedula' no puede ser nulo");
         LOGGER.log(Level.FINE, "ids={0}", ids);
         // Uso de HashMap con tamaño inicial estimado
         final int estimatedSize = ids.split(",").length;
@@ -171,15 +172,25 @@ public class ServicioDocumento {
                     try {
                         Documento documento = em.find(Documento.class, primaryKey);
                         if (documento != null) {
+                            if (!cedulaToken.equals(documento.getCedula())) {
+                                LOGGER.log(Level.SEVERE,
+                                        "El documento {0} no pertenece a la cedula del token (documento={1}, token={2})",
+                                        new Object[]{primaryKey, FileUtil.hashMD5(String.valueOf(documento.getCedula())), FileUtil.hashMD5(cedulaToken)});
+                                em.detach(documento);
+                                return;
+                            }
                             // Codificación directa sin variable intermedia
                             archivos.put(primaryKey, codificarBase64(documento.getArchivo()));
-                            // Limpieza explícita del documento (si es necesario)
-                            documento = null; // Si el objeto Documento tiene este método
+                            // Limpieza explícita para evitar referencias en memoria
+                            em.detach(documento); // Desasociar del contexto de persistencia
+                            documento = null;
                         }
                     } catch (NumberFormatException e) {
                         LOGGER.log(Level.WARNING, "ID inválido: {0}", primaryKey);
                     }
                 });
+        // Limpiar el caché de primer nivel del EntityManager para evitar documentos en memoria
+        em.clear();
         return Collections.unmodifiableMap(archivos); // Prevenir modificaciones posteriores
     }
 
@@ -223,27 +234,41 @@ public class ServicioDocumento {
                     idList.size(), archivos.size()));
         }
         int documentosFirmados = 0;
-        // Procesamiento de cada documento con try-with-resources
-        for (String id : idList) {
-            final Long primaryKey = Long.valueOf(id);
-            final String archivoBase64 = Objects.requireNonNull(archivos.get(primaryKey),
-                    () -> "El token contiene una lista de archivos distinta a los archivos solicitados para actualizar: " + ids);
-            // Manejo transaccional del documento
-            Documento documento = em.find(Documento.class, primaryKey);
-            if (documento == null) {
-                LOGGER.log(Level.WARNING, "El documento {0} no existe en la base de datos", primaryKey);
-                throw new DocumentoNoExisteException("El documento " + primaryKey + " no existe en la base de datos");
+        try {
+            // Procesamiento de cada documento con try-with-resources
+            for (String id : idList) {
+                final Long primaryKey = Long.valueOf(id);
+                final String archivoBase64 = Objects.requireNonNull(archivos.get(primaryKey),
+                        () -> "El token contiene una lista de archivos distinta a los archivos solicitados para actualizar: " + ids);
+                // Manejo transaccional del documento
+                Documento documento = em.find(Documento.class, primaryKey);
+                if (documento == null) {
+                    LOGGER.log(Level.WARNING, "El documento {0} no existe en la base de datos", primaryKey);
+                    throw new DocumentoNoExisteException("El documento " + primaryKey + " no existe en la base de datos");
+                }
+                // Guarda de integridad: el documento debe pertenecer a la cedula del token.
+                // Se verifica ANTES del bloque que elimina el documento, para no borrar
+                // ni reemplazar el documento de otro usuario.
+                if (!cedulaToken.equals(documento.getCedula())) {
+                    LOGGER.log(Level.SEVERE,
+                            "El documento {0} no pertenece a la cedula del token (documento={1}, token={2})",
+                            new Object[]{primaryKey, FileUtil.hashMD5(String.valueOf(documento.getCedula())), FileUtil.hashMD5(cedulaToken)});
+                    throw new CedulaInvalidaException("El documento " + primaryKey + " no corresponde al usuario del token");
+                }
+                try {
+                    // Procesamiento del documento con liberación explícita de recursos
+                    byte[] byteDocumento = java.util.Base64.getDecoder().decode(archivoBase64);
+                    processDocument(byteDocumento, documento, nombreSistema, url, cedulaToken, base64);
+                    documentosFirmados++;
+                } finally {
+                    em.remove(documento); // Eliminar el documento de la base de datos
+                    em.flush(); // Forzar la ejecución inmediata de la eliminación
+                    documento = null; // Ayuda al GC
+                }
             }
-            try {
-                // Procesamiento del documento con liberación explícita de recursos
-                byte[] byteDocumento = java.util.Base64.getDecoder().decode(archivoBase64);
-                processDocument(byteDocumento, documento, nombreSistema, url, cedulaToken, base64);
-                documentosFirmados++;
-            } finally {
-                // Limpieza garantizada del documento
-                em.remove(documento);
-                documento = null; // Ayuda al GC
-            }
+        } finally {
+            // Limpieza final del caché de primer nivel para evitar documentos en memoria
+            em.clear();
         }
         return documentosFirmados;
     }

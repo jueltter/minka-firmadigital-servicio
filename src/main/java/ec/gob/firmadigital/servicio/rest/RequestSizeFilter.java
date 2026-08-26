@@ -42,29 +42,31 @@ public class RequestSizeFilter implements ContainerRequestFilter {
      *
      * Nombre de las propiedades que contiene el servicio web (valor en KB)
      */
-    private static String REQUEST_SIZE_SYSTEM_PROPERTY = null;
-
     @Override
     public void filter(ContainerRequestContext requestContext) throws IOException {
+        // Variable local, NO campo static: este filtro es un singleton JAX-RS
+        // atendido por muchos hilos; un campo compartido podía cambiar entre la
+        // asignación y la lectura de otra petición concurrente.
+        String requestSizeSystemProperty;
         switch (requestContext.getUriInfo().getMatchedURIs().get(0)) {
             case "appverificardocumento" -> {
-                REQUEST_SIZE_SYSTEM_PROPERTY = "firmadigital-servicio-mobile.appverificardocumento.request.size";
+                requestSizeSystemProperty = "firmadigital-servicio-mobile.appverificardocumento.request.size";
             }
             case "appvalidarcertificadodigital" -> {
-                REQUEST_SIZE_SYSTEM_PROPERTY = "firmadigital-servicio-mobile.appvalidarcertificadodigital.request.size";
+                requestSizeSystemProperty = "firmadigital-servicio-mobile.appvalidarcertificadodigital.request.size";
             }
             case "appfirmardocumento" -> {
-                REQUEST_SIZE_SYSTEM_PROPERTY = "firmadigital-servicio-mobile.appfirmardocumento.request.size";
+                requestSizeSystemProperty = "firmadigital-servicio-mobile.appfirmardocumento.request.size";
             }
             case "appfirmardocumentotransversal" -> {
-                REQUEST_SIZE_SYSTEM_PROPERTY = "firmadigital-servicio-mobile.appfirmardocumentotransversal.request.size";
+                requestSizeSystemProperty = "firmadigital-servicio-mobile.appfirmardocumentotransversal.request.size";
             }
             default -> {
-                REQUEST_SIZE_SYSTEM_PROPERTY = "firmadigital-servicio.request.size";
+                requestSizeSystemProperty = "firmadigital-servicio.request.size";
             }
         }
-        int maxRequestSize = (System.getProperty(REQUEST_SIZE_SYSTEM_PROPERTY)) != null
-                ? Integer.parseInt(System.getProperty(REQUEST_SIZE_SYSTEM_PROPERTY)) : 512000;//KB
+        int maxRequestSize = (System.getProperty(requestSizeSystemProperty)) != null
+                ? Integer.parseInt(System.getProperty(requestSizeSystemProperty)) : 512000;//KB
         long contentLength = requestContext.getLength();
         if (requestContext.getMethod().equals("POST")
                 && contentLength > (maxRequestSize * 1024)) {//KB to BYTE

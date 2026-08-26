@@ -117,6 +117,7 @@ public class ServicioValidacionPdf {
                             builder.add("fecha", sdf.format(firma.getSigningTime()));
                             builder.add("cedula", datosUsuario.getCedula());
                             builder.add("nombre", datosUsuario.getNombre() + " " + datosUsuario.getApellido());
+                            builder.add("email", datosUsuario.getEmail());
                             builder.add("cargo", datosUsuario.getCargo());
                             builder.add("institucion", datosUsuario.getInstitucion());
                             arrayBuilder.add(builder);

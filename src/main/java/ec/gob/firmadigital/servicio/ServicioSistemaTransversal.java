@@ -75,7 +75,9 @@ public class ServicioSistemaTransversal {
     @PersistenceContext(unitName = "FirmaDigitalDS")
     private EntityManager em;
 
-    private static final SimpleDateFormat sdf = new SimpleDateFormat("dd-MM-yyyy HH:mm:ss");
+    // SimpleDateFormat NO es thread-safe: un campo static compartido corrompía
+    // la fecha entre peticiones concurrentes. Se crea una instancia por llamada.
+    private static final String FORMATO_FECHA_SOAP = "dd-MM-yyyy HH:mm:ss";
 
     private static final Logger LOGGER = Logger.getLogger(ServicioSistemaTransversal.class.getName());
 
@@ -196,6 +198,7 @@ public class ServicioSistemaTransversal {
                         jsonCer.addProperty("cedula", certificado.getDatosUsuario().getCedula());
                         jsonCer.addProperty("nombre", certificado.getDatosUsuario().getNombre());
                         jsonCer.addProperty("apellido", certificado.getDatosUsuario().getApellido());
+                        jsonCer.addProperty("email", certificado.getDatosUsuario().getEmail());
                         jsonCer.addProperty("institucion", certificado.getDatosUsuario().getInstitucion());
                         jsonCer.addProperty("cargo", certificado.getDatosUsuario().getCargo());
                         jsonCer.addProperty("entidadCertificadora", certificado.getIssuedBy());
@@ -305,7 +308,7 @@ public class ServicioSistemaTransversal {
             bodyElement.addChildElement("set_var_documento").addTextNode(documento);
             bodyElement.addChildElement("set_var_archivo").addTextNode(archivo);
             bodyElement.addChildElement("set_var_datos_firmante").addTextNode(datosFirmante);
-            bodyElement.addChildElement("set_var_fecha").addTextNode(sdf.format(new Date()));
+            bodyElement.addChildElement("set_var_fecha").addTextNode(new SimpleDateFormat(FORMATO_FECHA_SOAP).format(new Date()));
             String institucion = "";
             String cargo = "";
             bodyElement.addChildElement("set_var_institucion").addTextNode(institucion);
